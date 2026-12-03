@@ -898,22 +898,14 @@
               </div>
             </div>
 
-            <!-- Plain-English Readiness Status (tailored to New vs Update) -->
-            <div id="preflightSection" class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)]">
+            <!-- Plain-English Readiness Status (Code checks & safe Auto-fix only) -->
+            <div id="preflightSection" class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)] space-y-3">
               <div id="preflightList" class="bg-[#FBFBFD] rounded-2xl border border-[rgba(17,17,19,0.07)] overflow-hidden"></div>
+              <!-- Dedicated Private API Keys Section (separate from code fixes for both New & Update) -->
+              <div id="apiNoticeCard" class="hidden bg-white rounded-2xl border border-[rgba(17,17,19,0.08)] p-4"></div>
             </div>
 
-            <!-- Auto-Fix for AI Exports -->
-            <div id="autoFixSection" class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)]">
-              <div class="flex items-center justify-between gap-4 mb-2.5">
-                <div>
-                  <p class="text-[13px] font-medium text-[#111113]">Auto-fix AI export traps before pushing</p>
-                  <p id="autoFixSubtitle" class="text-[12px] text-[#6E6E73]">Automatically repairs paths, nested folders, and stray files in memory.</p>
-                </div>
-                <button id="autoFixToggle" type="button" role="switch" aria-checked="true" class="toggle-pill" aria-label="Auto-fix AI export traps"></button>
-              </div>
-              <div id="autoFixList" class="space-y-1.5 text-[12.5px]"></div>
-            </div>
+
 
 
 
@@ -973,8 +965,8 @@
             </div>
 
             <!-- Sample warning if user hasn't dropped a real folder -->
-            <div id="sampleNoticeBar" class="hidden mt-4 rounded-xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] px-4 py-3 text-[12.5px] text-[#6E6E73]">
-              You're previewing a sample folder. You can test-publish a minimal starter copy, or click <span class="font-medium text-[#111113]">New folder</span> to drop your real codebase.
+            <div id="sampleNoticeBar" class="hidden mt-4 rounded-xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] px-4 py-3 text-[12.5px] text-[#6E6E73] leading-[1.5]">
+              <span class="font-medium text-[#111113]">Demo mode:</span> you're exploring a sample codebase to see what Bridge can do. Feel free to test-launch it, or click <span class="font-medium text-[#111113]">New folder</span> at the top right to drop your own codebase.
             </div>
 
             <!-- Launch Button -->
@@ -1197,6 +1189,7 @@
       const toggleRawTreeBtn = document.getElementById('toggleRawTreeBtn');
       const copyGitignoreBtn = document.getElementById('copyGitignoreBtn');
       const preflightList = document.getElementById('preflightList');
+      const apiNoticeCard = document.getElementById('apiNoticeCard');
       const toast = document.getElementById('toast');
       const toastText = document.getElementById('toastText');
       const directPublishPanel = document.getElementById('directPublishPanel');
@@ -1227,10 +1220,6 @@
       const connectedAccountText = document.getElementById('connectedAccountText');
       const connectedAccountSub = document.getElementById('connectedAccountSub');
       const signOutBtn = document.getElementById('signOutBtn');
-      const autoFixSection = document.getElementById('autoFixSection');
-      const autoFixToggle = document.getElementById('autoFixToggle');
-      const autoFixSubtitle = document.getElementById('autoFixSubtitle');
-      const autoFixList = document.getElementById('autoFixList');
       const enablePagesDesc = document.getElementById('enablePagesDesc');
       const successVercelLink = document.getElementById('successVercelLink');
       const successVercelCoach = document.getElementById('successVercelCoach');
@@ -1509,15 +1498,15 @@
           }
         });
 
-        // Build plain-English readiness findings (categorized by: auto-fixed by Bridge vs needs user/AI action)
-        const issues = []; // { kind: 'autofix' | 'action', title, detail, aiPrompt? }
+        // Build plain-English readiness findings (ordered cleanly: blockers, then safe Bridge auto-fixes)
+        const issues = []; // { kind: 'autofix' | 'action' | 'after_upload', title, detail, aiPrompt? }
 
         if (stack === 'nested-static') {
           const parentDir = nestedIndex.path.split('/').slice(0, -1).join('/');
           issues.push({
             kind: 'autofix',
-            title: `Your homepage was tucked inside an extra "${parentDir}/" folder`,
-            detail: `Bridge will automatically move everything inside ${parentDir}/ to the front so your live link opens straight to your website.`
+            title: `Move your website out of the extra "${parentDir}/" folder`,
+            detail: `Your homepage is tucked one folder deep, so your link would show a blank page. Bridge uploads the contents of ${parentDir}/ to the top level without changing your code or touching files on your computer.`
           });
         } else if (stack === 'assets-only') {
           issues.push({
@@ -1531,16 +1520,16 @@
         if (hasLeadingSlashPaths && stack !== 'build-app') {
           issues.push({
             kind: 'autofix',
-            title: 'Some image or data links would break once online',
-            detail: 'Your code uses links starting with "/" (like /images/ or /data/). Bridge will automatically rewrite them so every image and file loads properly.'
+            title: 'Fix image and data links so they load on GitHub',
+            detail: 'Links starting with "/" break on github.io links. Bridge only adds a leading dot ("./") to those file paths on upload. Your design, logic, and local files stay untouched.'
           });
         }
 
         if (hasIndexCaseMismatch) {
           issues.push({
             kind: 'autofix',
-            title: `Homepage file is named "${rootIndex.path}" instead of lowercase`,
-            detail: 'Bridge will automatically rename it to lowercase "index.html" so web servers find it immediately.'
+            title: `Make homepage filename lowercase (${rootIndex.path} to index.html)`,
+            detail: 'Web servers look specifically for lowercase "index.html". Bridge only changes the capitalization of this filename during upload so your page opens properly.'
           });
         }
 
@@ -1552,8 +1541,9 @@
           ].filter(Boolean).join(' and ');
           issues.push({
             kind: 'autofix',
-            title: `Extra private or clutter files detected`,
-            detail: `Bridge will automatically leave out ${strippedNames} so only clean website files go to GitHub.`
+            alwaysOn: true,
+            title: `Leave out ${strippedNames}`,
+            detail: 'Bridge always skips these files during upload so your secrets and computer clutter never reach GitHub. Nothing is deleted from your computer.'
           });
         }
 
@@ -1626,11 +1616,15 @@
         const hasSecretApis = detectedApis.some(a => a.secret);
 
         if (hasSecretApis) {
-          const secretNames = detectedApis.filter(a => a.secret).map(a => a.name).join(', ');
+          const secretList = detectedApis.filter(a => a.secret);
+          const secretNames = secretList.map(a => a.name).join(', ');
+          const onlyGithubAppKeys = secretList.every(a => a.name === 'GITHUB_CLIENT_ID' || a.name === 'GITHUB_CLIENT_SECRET');
           issues.push({
             kind: 'after_upload',
-            title: `This app uses ${detectedApis.filter(a => a.secret).length} private key${detectedApis.filter(a => a.secret).length > 1 ? 's' : ''} (added after upload)`,
-            detail: `Nothing to do yet. Bridge will upload your code safely to GitHub first without any keys (${secretNames}), then show you where to get each key and paste it into Vercel.`
+            title: `Private API keys (${secretList.length} detected)`,
+            detail: onlyGithubAppKeys
+              ? `This app needs ${secretNames}. Upload your code to GitHub first, launch on Vercel to get your live URL, then Bridge will show you how to generate and paste those keys into Vercel.`
+              : `This app needs ${secretNames}. You can grab these keys from each provider now or right after upload. Bridge keeps them out of GitHub and walks you through pasting them safely into Vercel on the next step.`
           });
         }
 
@@ -1818,23 +1812,38 @@
       function renderPreflight(project) {
         const isUpdate = state.destMode === 'update';
         const actionIssues = (project.issues || []).filter(i => i.kind === 'action');
-        // When updating an existing website, private keys are already saved on the host, don't tell the user to add them again!
-        const afterIssues = isUpdate ? [] : (project.issues || []).filter(i => i.kind === 'after_upload');
         const autoIssues = (project.issues || []).filter(i => i.kind === 'autofix');
+        const apiIssues = (project.issues || []).filter(i => i.kind === 'after_upload');
 
-        const secretNames = (project.detectedApis || []).filter(a => a.secret).map(a => a.name).join(', ');
-        const updateSecretCheckHtml = (isUpdate && project.hasSecretApis) ? `
-          <div class="px-4 py-3.5 border-t border-[rgba(17,17,19,0.06)] bg-white">
-            <div class="flex items-start justify-between gap-3">
-              <p class="text-[13px] font-medium text-[#111113]">Confirm your private keys are already set up</p>
-              <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Quick check</span>
-            </div>
-            <p class="text-[12px] text-[#6E6E73] mt-1 leading-[1.5]">This app uses <span class="mono text-[11.5px] text-[#111113]">${escapeHtml(secretNames)}</span>. Make sure they're already saved in your Vercel settings and your site was running smoothly before. If this update added any new keys, add them in Vercel too.</p>
-          </div>
-        ` : '';
+        // 1. Render separate Private API Keys card (completely independent from code fixes)
+        if (project.hasSecretApis) {
+          const secretNames = (project.detectedApis || []).filter(a => a.secret).map(a => a.name).join(', ');
+          if (isUpdate) {
+            apiNoticeCard.innerHTML = `
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-[13px] font-medium text-[#111113]">Confirm your private keys are already set up</p>
+                <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Quick check</span>
+              </div>
+              <p class="text-[12px] text-[#6E6E73] mt-1 leading-[1.5]">This app uses <span class="mono text-[11.5px] text-[#111113]">${escapeHtml(secretNames)}</span>. Make sure they're already saved in your Vercel settings and your site was running smoothly before. If this update added any new keys, add them in Vercel too.</p>
+            `;
+          } else {
+            const apiItem = apiIssues[0];
+            apiNoticeCard.innerHTML = `
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-[13px] font-medium text-[#111113]">${escapeHtml(apiItem ? apiItem.title : 'Private API keys detected')}</p>
+                <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#111113] shrink-0">Pasted on Vercel</span>
+              </div>
+              <p class="text-[12px] text-[#6E6E73] mt-1 leading-[1.5]">${escapeHtml(apiItem ? apiItem.detail : `This app uses ${secretNames}. Bridge keeps them out of GitHub and walks you through pasting them into Vercel on the next step.`)}</p>
+            `;
+          }
+          apiNoticeCard.classList.remove('hidden');
+        } else {
+          apiNoticeCard.classList.add('hidden');
+          apiNoticeCard.innerHTML = '';
+        }
 
-        // Case 1: Everything is clean: super clear "Good to go" message!
-        if (actionIssues.length === 0 && afterIssues.length === 0 && autoIssues.length === 0) {
+        // 2. Render Code Readiness & Auto-fix card (strictly code checks + Bridge fixes)
+        if (actionIssues.length === 0 && autoIssues.length === 0) {
           const okTitle = isUpdate ? 'Your code looks good. Ready to update.' : 'Your code looks good. Ready to launch.';
           const okSub = isUpdate
             ? 'Bridge will push your updated files while keeping your existing live link and settings intact.'
@@ -1849,61 +1858,105 @@
                 <p class="text-[12.5px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(okSub)}</p>
               </div>
             </div>
-            ${updateSecretCheckHtml}
           `;
           return;
         }
 
-        // Case 2: Only auto-fixable issues OR user action items
+        const hasToggleableAuto = autoIssues.some(i => !i.alwaysOn);
+
+        // If the ONLY thing detected is an always-on safety skip (.env / .DS_Store / node_modules), render ONE cohesive card with zero repetition
+        if (actionIssues.length === 0 && !hasToggleableAuto && autoIssues.length > 0) {
+          const skipItem = autoIssues[0];
+          const okTitle = isUpdate ? 'Your code looks good. Ready to update.' : 'Your code looks good. Ready to launch.';
+          preflightList.innerHTML = `
+            <div class="p-4 flex items-start gap-3">
+              <span class="w-5 h-5 rounded-full bg-[#0071E3] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-medium text-[#111113]">${escapeHtml(okTitle)}</p>
+                <p class="text-[12.5px] text-[#6E6E73] mt-1 leading-[1.5]">Bridge will automatically ${escapeHtml(skipItem.title.toLowerCase())} during upload so only clean website files go to GitHub. Nothing on your computer is changed or deleted.</p>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
         const headerTitle = actionIssues.length > 0
           ? 'One quick thing to sort out before launching'
-          : (autoIssues.length > 0
-              ? `Good to go. Bridge will automatically fix ${autoIssues.length} small ${autoIssues.length === 1 ? 'detail' : 'details'}.`
-              : 'Your code looks good. Ready to upload.');
+          : (state.autoFix
+              ? `Good to go. Bridge will safely tidy up ${autoIssues.length} small ${autoIssues.length === 1 ? 'detail' : 'details'}.`
+              : `${autoIssues.length} small ${autoIssues.length === 1 ? 'detail' : 'details'} found (Auto-fix is off).`);
         const headerSub = actionIssues.length > 0
           ? 'Review the note below so your website works properly once it goes live.'
-          : (autoIssues.length > 0
-              ? "You don't need to edit your code. Bridge will tidy these up automatically when you click launch."
-              : "Upload your code to GitHub below first, then we'll walk you through adding your private keys on Vercel.");
+          : (state.autoFix
+              ? 'Highly recommended so your live link opens cleanly and images load. Nothing on your computer is changed.'
+              : 'Auto-fix is highly recommended so your live link opens cleanly. Only turn it off if you want your exact original folder layout kept as-is.');
 
-        const combined = [...actionIssues, ...afterIssues, ...autoIssues];
+        const inlineToggleHtml = hasToggleableAuto ? `
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[11.5px] text-[#6E6E73]">Auto-fix (recommended)</span>
+            <button id="inlineAutoFixToggle" type="button" role="switch" aria-checked="${state.autoFix ? 'true' : 'false'}" class="toggle-pill" aria-label="Toggle recommended upload fixes"></button>
+          </div>
+        ` : '';
+
+        const combined = [...autoIssues, ...actionIssues];
         const rowsHtml = combined.map((item, idx) => {
-          const badge = item.kind === 'autofix'
-            ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#6E6E73] shrink-0">Fixed by Bridge</span>'
-            : (item.kind === 'after_upload'
-                ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#111113] shrink-0">Added on next step</span>'
-                : '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Needs your attention</span>');
+          const isAuto = item.kind === 'autofix';
+          const isAlways = Boolean(item.alwaysOn);
+          const badge = isAuto
+            ? (isAlways
+                ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#6E6E73] shrink-0">Always on</span>'
+                : (state.autoFix
+                    ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#6E6E73] shrink-0">Auto-fixed</span>'
+                    : '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#9A9AA0] shrink-0">Skipped</span>'))
+            : '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Needs attention</span>';
           const promptBtn = item.aiPrompt
             ? `<button type="button" data-copy-ai-prompt="${idx}" class="copy-btn mt-2.5 inline-flex items-center gap-1.5">Copy fix prompt for ChatGPT / Claude</button>`
             : '';
+          const rowOpacity = (isAuto && !isAlways && !state.autoFix) ? 'opacity-55' : '';
           return `
-            <div class="px-5 py-3.5 border-t border-[rgba(17,17,19,0.06)]">
+            <div class="px-4 py-3 border-t border-[rgba(17,17,19,0.06)] bg-white ${rowOpacity}">
               <div class="flex items-start justify-between gap-3">
-                <p class="text-[13.5px] font-medium text-[#111113]">${escapeHtml(item.title)}</p>
+                <p class="text-[13px] font-medium text-[#111113]">${escapeHtml(item.title)}</p>
                 ${badge}
               </div>
-              <p class="text-[12.5px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(item.detail)}</p>
+              <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(item.detail)}</p>
               ${promptBtn}
             </div>
           `;
         }).join('');
 
         preflightList.innerHTML = `
-          <div class="p-5 flex items-start gap-3.5">
-            <span class="w-6 h-6 rounded-full ${actionIssues.length > 0 ? 'bg-[rgba(0,113,227,0.12)] text-[#0071E3]' : 'bg-[#0071E3] text-white'} inline-flex items-center justify-center shrink-0 mt-0.5">
-              ${actionIssues.length > 0
-                ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
-                : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
-              }
-            </span>
-            <div>
-              <p class="text-[14.5px] font-medium text-[#111113]">${escapeHtml(headerTitle)}</p>
-              <p class="text-[13px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(headerSub)}</p>
+          <div class="p-4 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="w-5 h-5 rounded-full ${actionIssues.length > 0 ? 'bg-[rgba(0,113,227,0.12)] text-[#0071E3]' : 'bg-[#0071E3] text-white'} inline-flex items-center justify-center shrink-0 mt-0.5">
+                ${actionIssues.length > 0
+                  ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+                  : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+                }
+              </span>
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-medium text-[#111113]">${escapeHtml(headerTitle)}</p>
+                <p class="text-[12.5px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(headerSub)}</p>
+              </div>
             </div>
+            ${inlineToggleHtml}
           </div>
-          ${updateSecretCheckHtml}
           ${rowsHtml}
         `;
+
+        const inlineToggle = document.getElementById('inlineAutoFixToggle');
+        if (inlineToggle) {
+          inlineToggle.addEventListener('click', () => {
+            state.autoFix = !state.autoFix;
+            if (state.project && state.project.nestedDir) {
+              state.liftNested = state.autoFix;
+            }
+            renderPreflight(project);
+            renderDirectPanel();
+          });
+        }
 
         preflightList.querySelectorAll('[data-copy-ai-prompt]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -1919,29 +1972,6 @@
       function renderDirectPanel() {
         const p = state.project;
         if (!p) return;
-
-        // Auto-Fix section (hidden when there's nothing to fix so there's no pointless toggle)
-        autoFixToggle.setAttribute('aria-checked', state.autoFix ? 'true' : 'false');
-        if (p.autoFixes.length === 0) {
-          autoFixSection.classList.add('hidden');
-          autoFixList.innerHTML = '';
-        } else {
-          autoFixSection.classList.remove('hidden');
-          autoFixSubtitle.textContent = state.autoFix
-            ? `${p.autoFixes.length} fix${p.autoFixes.length > 1 ? 'es' : ''} queued and applied automatically before uploading.`
-            : 'Auto-fix is off. Files will upload exactly as dropped.';
-          autoFixList.innerHTML = p.autoFixes.map(fx => `
-            <div class="flex items-start gap-2.5 rounded-xl px-3 py-2 bg-[#F4F4F6] ${state.autoFix ? '' : 'opacity-50'}">
-              <span class="w-4 h-4 rounded-full ${state.autoFix ? 'bg-[#0071E3] text-white' : 'bg-[rgba(17,17,19,0.14)] text-[#6E6E73]'} inline-flex items-center justify-center shrink-0 mt-0.5">
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-              </span>
-              <div class="min-w-0">
-                <p class="text-[12.5px] font-medium text-[#111113]">${escapeHtml(fx.label)}</p>
-                <p class="text-[11.5px] text-[#6E6E73]">${escapeHtml(fx.detail)}</p>
-              </div>
-            </div>
-          `).join('');
-        }
 
         const requiresVercel = p.hasSecretApis || p.stack === 'build-app';
         if (requiresVercel) state.enablePages = false;
@@ -3018,13 +3048,7 @@
         renderDirectPanel();
       });
 
-      autoFixToggle.addEventListener('click', () => {
-        state.autoFix = !state.autoFix;
-        if (state.project && state.project.nestedDir) {
-          state.liftNested = state.autoFix;
-        }
-        renderDirectPanel();
-      });
+
 
 
 
