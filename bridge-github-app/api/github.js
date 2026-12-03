@@ -9,7 +9,7 @@ function parseCookies(header) {
   return out;
 }
 
-const ALLOWED_ENDPOINT = /^(\/user\/repos|\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(\/(contents\/.+|pages))?)$/;
+const ALLOWED_ENDPOINT = /^(\/user\/repos(\?[A-Za-z0-9_=&%.-]+)?|\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(\/(contents\/.+|pages))?(\?[A-Za-z0-9_=&%.-]+)?)$/;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

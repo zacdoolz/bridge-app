@@ -52,6 +52,16 @@ export default async function handler(req, res) {
     `bridge_oauth_state=; Path=/; HttpOnly; SameSite=Lax; ${secureFlag}Max-Age=0`
   ]);
 
-  res.writeHead(302, { Location: '/' });
-  res.end();
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.status(200).send(`<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;color:#111113;">
+    <p>Signed in! Returning to Bridge…</p>
+    <script>
+      if (window.opener) {
+        window.opener.postMessage({ source: 'bridge-oauth', ok: true }, window.location.origin);
+        window.close();
+      } else {
+        window.location.replace('/');
+      }
+    </script>
+  </body></html>`);
 }
