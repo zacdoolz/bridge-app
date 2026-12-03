@@ -1,0 +1,3579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bridge: AI Codebase Folder to Live GitHub Website</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FBFBFD;
+      --surface: #FFFFFF;
+      --surface-muted: #F4F4F6;
+      --ink: #111113;
+      --ink-secondary: #6E6E73;
+      --ink-tertiary: #9A9AA0;
+      --border: rgba(17, 17, 19, 0.08);
+      --border-strong: rgba(17, 17, 19, 0.14);
+      /* Single interactive accent color */
+      --accent: #0071E3;
+      --accent-soft: rgba(0, 113, 227, 0.08);
+      --accent-ring: rgba(0, 113, 227, 0.24);
+      /* Liquid Glass tokens */
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-shadow:
+        0 1px 2px rgba(17, 17, 19, 0.04),
+        0 12px 32px -8px rgba(17, 17, 19, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --ease-liquid: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-genie: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Subtle ambient surface depth for Liquid Glass refraction */
+    .ambient-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(60% 45% at 50% 0%, rgba(17, 17, 19, 0.025) 0%, transparent 70%),
+        radial-gradient(35% 30% at 85% 15%, rgba(0, 113, 227, 0.03) 0%, transparent 70%);
+    }
+
+    /* Apple Liquid Glass Surface */
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border);
+      box-shadow: var(--glass-shadow);
+      position: relative;
+    }
+
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.2) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Dropzone interactive states */
+    .dropzone {
+      transition:
+        transform 0.45s var(--ease-liquid),
+        border-color 0.25s ease,
+        box-shadow 0.35s var(--ease-liquid),
+        background-color 0.25s ease;
+    }
+
+    .dropzone:hover {
+      border-color: var(--border-strong);
+      box-shadow:
+        0 2px 6px rgba(17, 17, 19, 0.04),
+        0 20px 44px -14px rgba(17, 17, 19, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: rgba(0, 113, 227, 0.035);
+      transform: scale(1.012);
+      box-shadow:
+        0 0 0 4px var(--accent-soft),
+        0 24px 48px -16px rgba(0, 113, 227, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .dropzone.is-dragover .drop-icon-wrap {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: rgba(0, 113, 227, 0.2);
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    /* Smooth GPU-composited transitions (no filter:blur flicker or layout jitter) */
+    @keyframes genieOut {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(0, -10px, 0) scale(0.97);
+      }
+    }
+
+    @keyframes genieIn {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .genie-leaving {
+      transform-origin: 50% 0%;
+      will-change: transform, opacity;
+      animation: genieOut 0.22s var(--ease-liquid) forwards;
+      pointer-events: none;
+    }
+
+    .genie-entering {
+      transform-origin: 50% 0%;
+      will-change: transform, opacity;
+      animation: genieIn 0.34s var(--ease-liquid) forwards;
+    }
+
+    /* Smooth drawer for What's inside */
+    .genie-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 0.3s var(--ease-liquid),
+        opacity 0.24s ease;
+    }
+
+    .genie-drawer.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .genie-drawer-inner {
+      overflow: hidden;
+    }
+
+    /* Liquid Glass Segmented Control */
+    .segmented-track {
+      position: relative;
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(17, 17, 19, 0.045);
+      border: 1px solid rgba(17, 17, 19, 0.06);
+    }
+
+    .segmented-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        0 1px 3px rgba(17, 17, 19, 0.08),
+        0 4px 12px rgba(17, 17, 19, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+      transition: transform 0.38s var(--ease-liquid), width 0.38s var(--ease-liquid);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .segmented-btn {
+      position: relative;
+      z-index: 1;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-radius: 999px;
+      transition: color 0.2s ease;
+      white-space: nowrap;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    .segmented-btn:hover {
+      color: var(--ink);
+    }
+
+    .segmented-btn[aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    /* Single accent interactive controls */
+    .btn-primary {
+      background: var(--ink);
+      color: #FFFFFF;
+      border: 1px solid var(--ink);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s var(--ease-liquid), box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 6px 20px -6px rgba(0, 113, 227, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      color: var(--accent);
+      border-color: rgba(0, 113, 227, 0.32);
+      background: var(--accent-soft);
+    }
+
+    .sample-chip {
+      color: var(--ink-secondary);
+      background: transparent;
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+    }
+
+    .sample-chip:hover {
+      color: var(--accent);
+      border-color: rgba(0, 113, 227, 0.35);
+      background: var(--accent-soft);
+    }
+
+    /* Inline editable config fields */
+    .config-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid transparent;
+      color: var(--ink);
+      padding: 2px 0;
+      transition: border-color 0.2s ease, color 0.2s ease;
+      outline: none;
+    }
+
+    .config-input:hover {
+      border-bottom-color: var(--border-strong);
+    }
+
+    .config-input:focus {
+      border-bottom-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Step card selection & completion */
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.22s ease, box-shadow 0.28s var(--ease-liquid), opacity 0.25s ease;
+    }
+
+    .step-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .step-card.is-active {
+      border-color: rgba(0, 113, 227, 0.38);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .step-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.22s var(--ease-liquid);
+      flex-shrink: 0;
+      background: #FFFFFF;
+      color: transparent;
+      cursor: pointer;
+    }
+
+    .step-check:hover {
+      border-color: var(--accent);
+    }
+
+    .step-card.is-done .step-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .step-card.is-done .step-title {
+      color: var(--ink-secondary);
+      text-decoration: line-through;
+      text-decoration-color: rgba(110, 110, 115, 0.45);
+    }
+
+    /* Code block styling */
+    .code-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      position: relative;
+    }
+
+    .copy-btn {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      color: var(--accent);
+      border-color: rgba(0, 113, 227, 0.35);
+    }
+
+    .copy-btn.is-copied {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Liquid Glass Floating Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px) scale(0.94);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      transition: transform 0.34s var(--ease-liquid), opacity 0.26s ease;
+    }
+
+    .toast.is-visible {
+      transform: translateX(-50%) translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Progress bar */
+    .progress-fill {
+      background: var(--accent);
+      transition: width 0.4s var(--ease-liquid);
+    }
+
+    /* Subtle focus ring */
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent-ring);
+      outline-offset: 2px;
+    }
+
+    /* Direct Publish panel & live status */
+    .token-input {
+      background: #FFFFFF;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--ink);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      outline: none;
+    }
+
+    .token-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .publish-stage-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(17, 17, 19, 0.16);
+      transition: background-color 0.25s ease, transform 0.25s var(--ease-liquid);
+      flex-shrink: 0;
+    }
+
+    .publish-stage-dot.is-active {
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+      transform: scale(1.1);
+    }
+
+    .publish-stage-dot.is-done {
+      background: var(--accent);
+    }
+
+    .toggle-pill {
+      width: 34px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(17, 17, 19, 0.14);
+      position: relative;
+      transition: background-color 0.25s ease;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .toggle-pill::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+      transition: transform 0.25s var(--ease-liquid);
+    }
+
+    .toggle-pill[aria-checked="true"] {
+      background: var(--accent);
+    }
+
+    .toggle-pill[aria-checked="true"]::after {
+      transform: translateX(14px);
+    }
+
+    /* Live Self-Host Preview Modal (Liquid Glass + Genie) */
+    .preview-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(17, 17, 19, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .preview-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .preview-sheet {
+      width: 100%;
+      max-width: 1040px;
+      height: min(86vh, 760px);
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 32px 80px -20px rgba(17, 17, 19, 0.28);
+      transform: translateY(24px) scaleX(0.92) scaleY(0.88);
+      transform-origin: 50% 100%;
+      transition: transform 0.42s var(--ease-genie);
+    }
+
+    .preview-backdrop.is-open .preview-sheet {
+      transform: translateY(0) scaleX(1) scaleY(1);
+    }
+
+    .preview-viewport {
+      transition: width 0.36s var(--ease-liquid);
+      margin: 0 auto;
+      height: 100%;
+      background: #FFFFFF;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(17, 17, 19, 0.08), 0 12px 32px -12px rgba(17, 17, 19, 0.12);
+      border: 1px solid rgba(17, 17, 19, 0.08);
+    }
+
+    .vp-btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .vp-btn[aria-pressed="true"] {
+      background: #FFFFFF;
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(17, 17, 19, 0.08);
+    }
+
+    /* Non-engineer 2-card intent selector */
+    .choice-card {
+      text-align: left;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.25s var(--ease-liquid), background-color 0.2s ease;
+    }
+
+    .choice-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .choice-card[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: rgba(0, 113, 227, 0.035);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .choice-card[aria-pressed="true"] .choice-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+      box-shadow: inset 0 0 0 3px #FFFFFF;
+    }
+
+    .choice-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: all 0.2s ease;
+    }
+
+    /* Minimal Liquid Glass Account Popover */
+    .account-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 240px;
+      border-radius: 18px;
+      padding: 14px;
+      z-index: 35;
+      transform-origin: 90% 0%;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.94);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.28s var(--ease-genie);
+    }
+
+    .account-popover.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-canvas" aria-hidden="true"></div>
+
+  <div class="relative z-10 min-h-screen flex flex-col">
+    <!-- Minimal Header -->
+    <header class="w-full max-w-3xl mx-auto px-6 pt-8 pb-4 flex items-center justify-between">
+      <button id="brandResetBtn" type="button" class="flex items-center gap-2.5 text-left group cursor-pointer bg-transparent border-0 p-0">
+        <span class="w-7 h-7 rounded-lg liquid-glass flex items-center justify-center text-[#111113] group-hover:text-[#0071E3] transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+          </svg>
+        </span>
+        <span class="text-[15px] font-medium tracking-[-0.02em] text-[#111113]">Bridge</span>
+      </button>
+
+      <div class="flex items-center gap-2.5">
+        <span id="headerStatus" class="text-[12px] text-[#6E6E73] hidden md:inline">Folder → GitHub → Live Website</span>
+        <div class="relative" id="headerAuthWrap">
+          <button id="headerSignInBtn" type="button" aria-expanded="false" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer">
+            <span id="headerAuthDot" class="hidden w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
+            <span id="headerSignInLabel">Sign in</span>
+          </button>
+          <div id="headerSignOutPopover" class="account-popover liquid-glass" role="dialog" aria-label="Account options">
+            <p id="headerPopoverTitle" class="text-[13px] font-medium text-[#111113] m-0">Would you like to sign out?</p>
+            <p id="headerPopoverSub" class="text-[11.5px] text-[#6E6E73] mt-0.5 mb-3">Signed in as <span class="mono">@user</span></p>
+            <div class="flex items-center gap-2">
+              <button id="confirmHeaderSignOutBtn" type="button" class="btn-primary text-[12px] font-medium px-3.5 py-1.5 rounded-full cursor-pointer flex-1">Sign out</button>
+              <button id="cancelHeaderSignOutBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer">Cancel</button>
+            </div>
+          </div>
+        </div>
+        <button id="resetFolderBtn" type="button" class="hidden btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer">
+          New folder
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-3xl mx-auto px-6 flex-1 flex flex-col justify-center pb-20">
+
+      <!-- VIEW 1: Empty / Drop Folder State -->
+      <section id="landingView" class="py-10 sm:py-16">
+        <div class="max-w-xl mb-10">
+          <p class="text-[12.5px] font-medium tracking-[0.02em] text-[#0071E3] mb-3">The simplest way to launch AI-built websites with GitHub.</p>
+          <h1 class="text-[34px] sm:text-[44px] font-medium tracking-[-0.035em] leading-[1.08] text-[#111113] mb-4">
+            Drop your codebase folder.<br>
+            <span class="text-[#6E6E73]">Preview and launch it with ease.</span>
+          </h1>
+          <p class="text-[15px] sm:text-[16px] text-[#6E6E73] leading-[1.6] max-w-lg">
+            Made to work alongside ChatGPT, Claude, or Gemini. Your AI creates the codebase folder (with your pages, <span class="mono text-[13px] text-[#111113]">data/</span>, and <span class="mono text-[13px] text-[#111113]">images/</span>), and Bridge lets you visualize it and launch it live on GitHub in seconds.
+          </p>
+        </div>
+
+        <!-- Liquid Glass Dropzone -->
+        <div
+          id="dropzone"
+          role="button"
+          tabindex="0"
+          aria-label="Drop a project folder here or click to select a folder"
+          class="dropzone liquid-glass rounded-[28px] p-10 sm:p-14 text-center cursor-pointer select-none"
+        >
+          <input id="folderInput" type="file" webkitdirectory directory multiple class="hidden">
+
+          <div class="drop-icon-wrap w-14 h-14 mx-auto mb-5 rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] flex items-center justify-center text-[#111113] transition-all duration-300">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+              <path d="M12 10v6"/>
+              <path d="m9 13 3-3 3 3"/>
+            </svg>
+          </div>
+
+          <p class="text-[16px] font-medium tracking-[-0.015em] text-[#111113] mb-1.5">
+            Drag a codebase folder here
+          </p>
+          <p class="text-[13.5px] text-[#6E6E73] mb-6">
+            Analyzed locally in your browser. Nothing is uploaded anywhere.
+          </p>
+
+          <button id="selectFolderBtn" type="button" class="btn-primary text-[13.5px] font-medium px-5 py-2.5 rounded-full cursor-pointer">
+            Choose codebase folder
+          </button>
+        </div>
+
+        <!-- Sample Codebase Starters -->
+        <div class="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
+          <span class="text-[12px] text-[#9A9AA0] tracking-[0.01em] shrink-0">Or try a sample codebase:</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-sample="static" class="sample-chip text-[12.5px] px-3.5 py-1.5 rounded-full cursor-pointer">
+              HTML + data/ + images/
+            </button>
+            <button type="button" data-sample="vite" class="sample-chip text-[12.5px] px-3.5 py-1.5 rounded-full cursor-pointer">
+              React / Vite export
+            </button>
+            <button type="button" data-sample="nested" class="sample-chip text-[12.5px] px-3.5 py-1.5 rounded-full cursor-pointer">
+              Nested export (with gotchas)
+            </button>
+            <button type="button" data-sample="ai_api" class="sample-chip text-[12.5px] px-3.5 py-1.5 rounded-full cursor-pointer">
+              AI app with API keys
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Analyzed Project & GitHub Guide -->
+      <section id="workspaceView" class="hidden pt-4 pb-12">
+
+        <!-- Compact Liquid Glass Project Pill -->
+        <div class="liquid-glass rounded-[22px] p-5 sm:p-6 mb-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] flex items-center justify-center text-[#111113] shrink-0 mt-0.5">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="projectNameDisplay" class="text-[18px] font-medium tracking-[-0.02em] text-[#111113] truncate">my-project</h2>
+                  <span id="stackBadge" class="text-[11.5px] font-medium px-2.5 py-0.5 rounded-full bg-[#F4F4F6] text-[#6E6E73]">Static Website</span>
+                </div>
+                <p id="projectMeta" class="text-[13px] text-[#6E6E73] mt-0.5">14 files · 1.2 MB · index.html, data/, images/</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="openPreviewBtn" type="button" class="btn-primary text-[12.5px] font-medium px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <span>Preview site</span>
+              </button>
+              <button id="toggleTreeBtn" type="button" aria-expanded="false" class="btn-ghost text-[12.5px] font-medium px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer">
+                <span id="toggleTreeLabel">What’s inside</span>
+                <svg id="toggleTreeChevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-300">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline Repo & Username Personalizer -->
+          <div class="mt-5 pt-4 border-t border-[rgba(17,17,19,0.06)] grid grid-cols-1 sm:grid-cols-3 gap-4 text-[12.5px]">
+            <div>
+              <label for="githubUserInput" class="block text-[#9A9AA0] mb-0.5">GitHub username</label>
+              <input id="githubUserInput" type="text" value="your-username" spellcheck="false" class="config-input mono text-[13px] w-full" placeholder="your-username">
+            </div>
+            <div>
+              <label for="repoNameInput" class="block text-[#9A9AA0] mb-0.5">Repository name</label>
+              <input id="repoNameInput" type="text" value="my-project" spellcheck="false" class="config-input mono text-[13px] w-full" placeholder="my-project">
+            </div>
+            <div class="min-w-0">
+              <span class="block text-[#9A9AA0] mb-0.5">Your future live URL</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span id="liveUrlPreview" class="mono text-[12.5px] text-[#111113] truncate">https://your-username.github.io/my-project/</span>
+                <button id="copyLiveUrlBtn" type="button" class="text-[#9A9AA0] hover:text-[#0071E3] transition-colors shrink-0 cursor-pointer bg-transparent border-0 p-1" title="Copy URL">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Genie Drawer: Folder Tree Inspector -->
+          <div id="treeDrawer" class="genie-drawer">
+            <div class="genie-drawer-inner">
+              <div class="mt-5 pt-4 border-t border-[rgba(17,17,19,0.06)]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <span class="text-[13px] font-medium text-[#111113]">What’s inside your folder</span>
+                    <p class="text-[12px] text-[#6E6E73]">Everything is grouped in plain English so you know what goes live and what stays private.</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="toggleRawTreeBtn" type="button" class="copy-btn">Raw list</button>
+                  </div>
+                </div>
+                <div id="folderTreeContainer" class="space-y-2.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Direct Publish Panel -->
+        <div id="directPublishPanel" class="space-y-4">
+          <div class="liquid-glass rounded-[22px] p-5 sm:p-6">
+            <!-- Step 1: Sign in with GitHub (with Trust Note, 30-Day Remember & Switch Account) -->
+            <div id="signedOutBar" class="space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 id="signedOutTitle" class="text-[15px] font-medium tracking-[-0.015em] text-[#111113]">Sign in with GitHub</h3>
+                  <p id="signedOutSubtitle" class="text-[12.5px] text-[#6E6E73] mt-0.5">One quick permission screen the first time, then instant after that.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <button id="githubSignInBtn" type="button" class="btn-primary text-[13px] font-medium px-4 py-2.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+                    </svg>
+                    <span id="githubSignInLabel">Sign in with GitHub</span>
+                  </button>
+                  <button id="switchAccountBtn" type="button" class="hidden btn-ghost text-[12.5px] font-medium px-3.5 py-2.5 rounded-full cursor-pointer shrink-0">
+                    Use another account
+                  </button>
+                </div>
+              </div>
+
+              <!-- Calm Privacy & What-to-Expect Note + 30-Day Remember -->
+              <div class="rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <p class="text-[11.5px] text-[#6E6E73] leading-[1.5]">
+                  <span class="font-medium text-[#111113]">Your data stays yours.</span> GitHub will ask to let Bridge create or update your website's repository. We never save your code, tokens, or personal files on our servers.
+                </p>
+                <label class="inline-flex items-center gap-2 text-[11.5px] font-medium text-[#111113] shrink-0 cursor-pointer select-none">
+                  <input id="rememberDeviceCheck" type="checkbox" checked class="accent-[#0071E3] rounded">
+                  <span>Remember device (30 days)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Connected Account Strip -->
+            <div id="connectedAccountBar" class="hidden flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span id="connectedAvatar" class="w-8 h-8 rounded-full bg-[#111113] text-white text-[12px] font-medium inline-flex items-center justify-center shrink-0 overflow-hidden">GH</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3] shrink-0"></span>
+                    <span id="connectedAccountText" class="text-[13.5px] font-medium text-[#111113] truncate">Signed in as <span class="mono">user</span></span>
+                  </div>
+                  <p id="connectedAccountSub" class="text-[12px] text-[#6E6E73] truncate">Bridge GitHub App authorized</p>
+                </div>
+              </div>
+              <button id="signOutBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer shrink-0">Sign out</button>
+            </div>
+
+            <!-- Destination: Create a New Website vs Update an Existing Website -->
+            <div class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)]">
+              <p class="text-[13.5px] font-medium text-[#111113] mb-2.5">Are you launching a new website or updating one?</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button id="destNewBtn" type="button" class="choice-card" aria-pressed="true">
+                  <div class="flex items-start gap-2.5">
+                    <span class="choice-dot"></span>
+                    <div>
+                      <p class="text-[13px] font-medium text-[#111113]">Create a new website</p>
+                      <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.45]">Start fresh with a brand-new link on GitHub.</p>
+                    </div>
+                  </div>
+                </button>
+                <button id="destUpdateBtn" type="button" class="choice-card" aria-pressed="false">
+                  <div class="flex items-start gap-2.5">
+                    <span class="choice-dot"></span>
+                    <div>
+                      <p class="text-[13px] font-medium text-[#111113]">Update an existing website</p>
+                      <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.45]">Push new changes to a site you already have. Your link and settings stay intact.</p>
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              <!-- Existing Website Picker (shown when Update an existing website is selected) -->
+              <div id="existingRepoPanel" class="hidden space-y-3 mt-3 rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] p-4">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="existingRepoSelect" class="text-[12.5px] font-medium text-[#111113]">Which website are you updating?</label>
+                  <button id="refreshReposBtn" type="button" class="text-[11.5px] font-medium text-[#6E6E73] hover:text-[#0071E3] bg-transparent border-0 cursor-pointer p-0">Refresh list</button>
+                </div>
+
+                <select id="existingRepoSelect" class="token-input w-full !py-2 !text-[13px] bg-white cursor-pointer">
+                  <option value="">Sign in with GitHub to see your websites…</option>
+                </select>
+
+
+
+                <!-- Update Scope: Everything vs Specific files -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div class="inline-flex items-center gap-3.5 text-[12px]">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#111113]">
+                      <input id="scopeAllRadio" type="radio" name="updateScope" value="all" checked class="accent-[#0071E3]">
+                      <span>Update everything in this folder</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#111113]">
+                      <input id="scopeSelectedRadio" type="radio" name="updateScope" value="selected" class="accent-[#0071E3]">
+                      <span>Choose specific files</span>
+                    </label>
+                  </div>
+                  <span id="selectedFilesCount" class="text-[11.5px] text-[#6E6E73]"></span>
+                </div>
+
+                <!-- File Picker List (only visible when Choose specific files is active) -->
+                <div id="filePickerWrap" class="hidden bg-white rounded-xl border border-[rgba(17,17,19,0.08)] p-2.5">
+                  <div class="flex items-center justify-between px-1.5 pb-2 mb-1.5 border-b border-[rgba(17,17,19,0.06)] text-[11.5px]">
+                    <span class="text-[#6E6E73]">Tick the files you want to update</span>
+                    <div class="flex items-center gap-2.5">
+                      <button id="selectAllFilesBtn" type="button" class="text-[#0071E3] bg-transparent border-0 cursor-pointer p-0 font-medium">All</button>
+                      <button id="clearAllFilesBtn" type="button" class="text-[#6E6E73] hover:text-[#111113] bg-transparent border-0 cursor-pointer p-0">None</button>
+                    </div>
+                  </div>
+                  <div id="filePickerList" class="max-h-44 overflow-y-auto space-y-1 text-[12px]"></div>
+                </div>
+
+                <!-- Friendly Update Note -->
+                <div>
+                  <label for="updateCommitMsgInput" class="block text-[11.5px] font-medium text-[#111113] mb-0.5">GitHub version history note (optional)</label>
+                  <p class="text-[11.5px] text-[#6E6E73] mb-1.5">Saved only in your GitHub edit log (never shown on your live website) so you can track or undo changes later.</p>
+                  <input id="updateCommitMsgInput" type="text" value="Updated website via Bridge" placeholder="e.g. Updated homepage text and photos" class="token-input w-full !py-1.5 !px-3 !text-[12.5px]">
+                </div>
+              </div>
+            </div>
+
+            <!-- Plain-English Readiness Status (Code checks & safe Auto-fix only) -->
+            <div id="preflightSection" class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)] space-y-3">
+              <div id="preflightList" class="bg-[#FBFBFD] rounded-2xl border border-[rgba(17,17,19,0.07)] overflow-hidden"></div>
+              <!-- Dedicated Private API Keys Section (separate from code fixes for both New & Update) -->
+              <div id="apiNoticeCard" class="hidden bg-white rounded-2xl border border-[rgba(17,17,19,0.08)] p-4"></div>
+            </div>
+
+
+
+
+
+            <!-- Options -->
+            <div class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)] space-y-3">
+
+              <div id="hostingChoiceWrap">
+                <div id="vercelOnlyBanner" class="hidden rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] p-4">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <p class="text-[13px] font-medium text-[#111113]">Launching free on Vercel</p>
+                    <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Required for this app</span>
+                  </div>
+                  <p id="vercelOnlyReason" class="text-[12px] text-[#6E6E73] leading-[1.5] m-0"></p>
+                </div>
+
+                <div id="hostingChoiceCards">
+                <p class="text-[13px] font-medium text-[#111113] mb-2">Where should your website go live?</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button id="hostGithubBtn" type="button" class="choice-card" aria-pressed="true">
+                    <div class="flex items-start gap-2.5">
+                      <span class="choice-dot"></span>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <p class="text-[13px] font-medium text-[#111113]">Launch free on GitHub</p>
+                          <span id="hostGithubRec" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3]">Recommended</span>
+                        </div>
+                        <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.45]">Best for regular websites (HTML, images, data). Goes live automatically at your <span class="mono text-[11px]">github.io</span> link.</p>
+                      </div>
+                    </div>
+                  </button>
+                  <button id="hostVercelBtn" type="button" class="choice-card" aria-pressed="false">
+                    <div class="flex items-start gap-2.5">
+                      <span class="choice-dot"></span>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <p class="text-[13px] font-medium text-[#111113]">Launch on Vercel instead</p>
+                          <span id="hostVercelRec" class="hidden text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3]">Recommended</span>
+                        </div>
+                        <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.45]">Vercel is a free host that safely hides secret API keys and runs backend code. Bridge pushes to GitHub, then gives you a 1-click launch link.</p>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+                </div>
+                <p id="enablePagesDesc" class="text-[11.5px] text-[#6E6E73] mt-2"></p>
+
+                <!-- Optional Custom Domain (for domains the user already owns) -->
+                <div id="customDomainRow" class="mt-3 rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] p-3.5">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                    <label for="customDomainInput" class="text-[12px] font-medium text-[#111113]">Already own a domain? <span class="font-normal text-[#6E6E73]">(optional)</span></label>
+                    <a id="buyDomainLink" href="https://www.namecheap.com/domains/registration/" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-medium text-[#6E6E73] hover:text-[#0071E3] no-underline transition-colors">Need one? Get a domain on Namecheap ↗</a>
+                  </div>
+                  <input id="customDomainInput" type="text" spellcheck="false" placeholder="e.g. www.myproduct.com" class="token-input mono w-full !py-1.5 !px-3 !text-[12px]">
+                  <p id="customDomainHint" class="text-[11.5px] text-[#6E6E73] mt-1.5 leading-[1.5]">Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, or Cloudflare). Bridge sets up GitHub's side, then you point your domain to it.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sample warning if user hasn't dropped a real folder -->
+            <div id="sampleNoticeBar" class="hidden mt-4 rounded-xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] px-4 py-3 text-[12.5px] text-[#6E6E73] leading-[1.5]">
+              <span class="font-medium text-[#111113]">Demo mode:</span> you're exploring a sample codebase to see what Bridge can do. Feel free to test-launch it, or click <span class="font-medium text-[#111113]">New folder</span> at the top right to drop your own codebase.
+            </div>
+
+            <!-- Launch Button -->
+            <div class="mt-5 space-y-2.5">
+              <p id="updateSafeNote" class="hidden text-[12px] text-[#6E6E73] leading-[1.5] m-0">Files with the same name are replaced automatically and new ones are added. Anything else already on your site stays untouched.</p>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span id="publishSummaryHint" class="text-[12.5px] text-[#6E6E73]">Creates public repo, uploads files, turns on Pages.</span>
+                <button id="publishNowBtn" type="button" class="btn-primary text-[13.5px] font-medium px-5 py-2.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                <span id="publishBtnLabel">Publish to GitHub</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Deployment Progress Card -->
+          <div id="publishProgressCard" class="hidden bg-white rounded-[20px] border border-[rgba(17,17,19,0.08)] p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span id="publishProgressTitle" class="text-[13.5px] font-medium text-[#111113]">Publishing…</span>
+              <span id="publishProgressCount" class="mono text-[12px] text-[#6E6E73]">0%</span>
+            </div>
+            <div id="publishProgressBarWrap" class="w-full h-1.5 rounded-full bg-[rgba(17,17,19,0.07)] overflow-hidden mb-4">
+              <div id="publishProgressBar" class="progress-fill h-full rounded-full" style="width: 0%;"></div>
+            </div>
+            <div id="publishStagesList" class="space-y-2.5 text-[13px]"></div>
+            <div id="publishErrorBox" class="hidden mt-3.5 text-[12.5px] text-[#111113] bg-[#F4F4F6] border border-[rgba(0,113,227,0.3)] rounded-xl p-3.5 space-y-2.5">
+              <p id="publishErrorMsg" class="m-0 leading-[1.5]"></p>
+              <a id="installAppFixLink" href="https://github.com/apps/bridge-site-publisher/installations/new" target="_blank" rel="noopener noreferrer" class="hidden btn-primary text-[12.5px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
+                <span>Grant Bridge access on GitHub</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </a>
+            </div>
+          </div>
+
+          <!-- Success Card (Genie Reveal) -->
+          <div id="publishSuccessCard" class="hidden liquid-glass rounded-[22px] p-5 sm:p-6">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-[#0071E3] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[16px] font-medium tracking-[-0.015em] text-[#111113]">Your site is on GitHub</h3>
+                <p id="publishSuccessSubtitle" class="text-[13px] text-[#6E6E73] mt-0.5">GitHub Pages is building your live site now. It usually goes live within 60 seconds.</p>
+                <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                  <a id="successLiveLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
+                    <span>Open live site</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                  </a>
+                  <a id="successVercelLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-primary text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
+                    <span>Deploy with secrets on Vercel</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                  </a>
+                  <a id="successRepoLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
+                    <span>View repository</span>
+                  </a>
+                  <button id="copySuccessUrlBtn" type="button" class="btn-ghost text-[13px] font-medium px-3.5 py-2 rounded-full cursor-pointer">
+                    Copy URL
+                  </button>
+                </div>
+
+                <!-- Step-by-step Vercel Launch Coach (shown only on brand-new Vercel launches, never on updates) -->
+                <div id="successVercelCoach" class="hidden mt-4 pt-4 border-t border-[rgba(17,17,19,0.08)] space-y-3">
+                  <div>
+                    <p class="text-[13px] font-medium text-[#111113]">Finish launching on Vercel (takes about 30 seconds)</p>
+                    <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.5]">Click <strong>Deploy on Vercel</strong> above (your new GitHub repo is already pre-selected). On that Vercel screen:</p>
+                  </div>
+                  <ol class="text-[12px] text-[#6E6E73] space-y-1.5 pl-4 m-0 list-decimal leading-[1.55]">
+                    <li>Leave <strong>Project Name</strong>, <strong>Root Directory (<span class="mono">./</span>)</strong>, and <strong>Preset (<span class="mono">Other</span>)</strong> as they are.</li>
+                    <li id="vercelEnvStepLi">Click the <strong>Environment Variables</strong> dropdown. For each item below, paste the copied name into <strong>Key</strong>, grab your real secret key via <strong>Get key</strong> and paste it into <strong>Value</strong>, and leave the <strong>Environments</strong> dropdown on its default (<strong>Production and Preview</strong>).</li>
+                    <li>Click <strong>Deploy</strong>. Vercel will launch your site and give you your live link in about 20 seconds.</li>
+                  </ol>
+                  <div id="vercelCoachKeysList" class="space-y-1.5"></div>
+                </div>
+
+                <!-- Plain-English Custom Domain Next Step (shown only when user entered a custom domain) -->
+                <div id="successDomainChecklist" class="hidden mt-4 pt-4 border-t border-[rgba(17,17,19,0.08)]">
+                  <p class="text-[13px] font-medium text-[#111113]">One quick step where you bought your domain (GoDaddy, Namecheap, etc.)</p>
+                  <p id="successDomainIntro" class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.5]">GitHub is ready for your domain. Log into your domain provider's DNS settings and add this record so visitors land on your new site:</p>
+                  <div id="successDomainRecordBox" class="code-box mt-2.5 p-3.5 space-y-2.5 text-[12px] text-[#111113]"></div>
+                  <p id="successDomainExplainer" class="text-[11.5px] text-[#6E6E73] mt-2 leading-[1.5]"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Local Self-Host Live Preview Modal -->
+  <div id="previewModal" class="preview-backdrop" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle" aria-hidden="true">
+    <div class="preview-sheet">
+      <!-- Top Browser Chrome -->
+      <div class="px-4 sm:px-5 py-3 border-b border-[rgba(17,17,19,0.08)] flex flex-wrap items-center justify-between gap-3 bg-white/80">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full bg-[rgba(17,17,19,0.14)]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[rgba(17,17,19,0.14)]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[rgba(17,17,19,0.14)]"></span>
+          </div>
+          <span id="previewModalTitle" class="mono text-[12px] text-[#6E6E73] bg-[#F4F4F6] px-3 py-1 rounded-full truncate max-w-[260px] sm:max-w-sm">preview://my-project/index.html</span>
+          <span id="previewHealthBadge" class="text-[11.5px] font-medium px-2.5 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Checking…</span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="inline-flex items-center p-0.5 rounded-full bg-[rgba(17,17,19,0.05)] border border-[rgba(17,17,19,0.06)]">
+            <button id="vpDesktopBtn" type="button" class="vp-btn" aria-pressed="true">Desktop</button>
+            <button id="vpMobileBtn" type="button" class="vp-btn" aria-pressed="false">Mobile</button>
+          </div>
+          <button id="closePreviewBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer">Close</button>
+        </div>
+      </div>
+
+      <!-- Runtime Warning/Error Strip (only shown if errors occur) -->
+      <div id="previewErrorsBar" class="hidden px-5 py-2.5 bg-[#F4F4F6] border-b border-[rgba(17,17,19,0.08)] text-[12px] text-[#111113] flex items-center justify-between gap-3">
+        <span id="previewErrorsText" class="mono truncate"></span>
+        <span class="text-[#0071E3] font-medium shrink-0">Caught before launch</span>
+      </div>
+
+      <!-- Sandboxed Live Render Stage -->
+      <div class="flex-1 p-3 sm:p-5 bg-[#F4F4F6] overflow-hidden flex items-center justify-center">
+        <div id="previewViewport" class="preview-viewport w-full">
+          <iframe id="livePreviewFrame" title="Local website preview" sandbox="allow-scripts" class="w-full h-full border-0 bg-white"></iframe>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3 border-t border-[rgba(17,17,19,0.08)] bg-white/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] text-[#6E6E73]">
+        <span id="previewFooterNote">Running locally in your browser with your CSS, JS, images, and data/ files connected.</span>
+        <button id="previewLooksGoodBtn" type="button" class="btn-primary text-[12.5px] font-medium px-4 py-1.5 rounded-full cursor-pointer self-start sm:self-center">Looks good, ready to launch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Liquid Glass Toast -->
+  <div id="toast" class="toast liquid-glass rounded-full px-4 py-2 text-[13px] font-medium text-[#111113] flex items-center gap-2" role="status" aria-live="polite">
+    <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
+    <span id="toastText">Copied</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Replace with your Namecheap Impact affiliate link once approved
+      const NAMECHEAP_AFFILIATE_URL = 'https://www.namecheap.com/domains/registration/';
+      // Your GitHub App slug (from github.com/apps/<slug>) for 1-click repository permission setup
+      const GITHUB_APP_INSTALL_URL = 'https://github.com/apps/bridge-site-publisher/installations/new';
+
+      // ---------- State ----------
+      const state = {
+        view: 'landing', // 'landing' | 'workspace'
+        method: 'direct', // 'direct' | 'web' | 'desktop' | 'cli'
+        treeOpen: false,
+        showRawTree: false,
+        githubUser: 'your-username',
+        repoName: 'my-project',
+        project: null,
+        isSample: false,
+        completedSteps: {}, // key: `${method}-${stepIndex}` -> boolean
+        activeStepIndex: 0,
+        connectedUser: null,
+        lastSignedInUser: '',
+        connectedAvatarUrl: '',
+        authMode: 'live', // 'live' (Vercel /api/auth) | 'preview' (local preview simulation)
+        autoFix: true,
+        liftNested: true,
+        enablePages: true,
+        rememberDevice: true,
+        customDomain: '',
+        userApiKeys: {},
+        destMode: 'new',       // 'new' | 'update'
+        userRepos: [],         // [{ name, full_name, default_branch, private, updated_at }]
+        selectedRepoName: '',
+        selectedRepoBranch: 'main',
+        updateScope: 'all',    // 'all' | 'selected'
+        selectedFilePaths: new Set(),
+        isPublishing: false
+      };
+
+      // Restore saved username if present
+      try {
+        const savedUser = localStorage.getItem('bridge_github_user');
+        if (savedUser) state.githubUser = savedUser;
+        const lastUser = localStorage.getItem('bridge_last_signed_in_user');
+        if (lastUser) state.lastSignedInUser = lastUser;
+      } catch (_) {}
+
+      // ---------- DOM Refs ----------
+      const landingView = document.getElementById('landingView');
+      const workspaceView = document.getElementById('workspaceView');
+      const dropzone = document.getElementById('dropzone');
+      const folderInput = document.getElementById('folderInput');
+      const selectFolderBtn = document.getElementById('selectFolderBtn');
+      const resetFolderBtn = document.getElementById('resetFolderBtn');
+      const brandResetBtn = document.getElementById('brandResetBtn');
+      const projectNameDisplay = document.getElementById('projectNameDisplay');
+      const stackBadge = document.getElementById('stackBadge');
+      const projectMeta = document.getElementById('projectMeta');
+      const githubUserInput = document.getElementById('githubUserInput');
+      const repoNameInput = document.getElementById('repoNameInput');
+      const liveUrlPreview = document.getElementById('liveUrlPreview');
+      const copyLiveUrlBtn = document.getElementById('copyLiveUrlBtn');
+      const openPreviewBtn = document.getElementById('openPreviewBtn');
+      const previewModal = document.getElementById('previewModal');
+      const previewModalTitle = document.getElementById('previewModalTitle');
+      const previewHealthBadge = document.getElementById('previewHealthBadge');
+      const previewErrorsBar = document.getElementById('previewErrorsBar');
+      const previewErrorsText = document.getElementById('previewErrorsText');
+      const previewViewport = document.getElementById('previewViewport');
+      const livePreviewFrame = document.getElementById('livePreviewFrame');
+      const previewFooterNote = document.getElementById('previewFooterNote');
+      const vpDesktopBtn = document.getElementById('vpDesktopBtn');
+      const vpMobileBtn = document.getElementById('vpMobileBtn');
+      const closePreviewBtn = document.getElementById('closePreviewBtn');
+      const previewLooksGoodBtn = document.getElementById('previewLooksGoodBtn');
+      const toggleTreeBtn = document.getElementById('toggleTreeBtn');
+      const toggleTreeLabel = document.getElementById('toggleTreeLabel');
+      const toggleTreeChevron = document.getElementById('toggleTreeChevron');
+      const treeDrawer = document.getElementById('treeDrawer');
+      const folderTreeContainer = document.getElementById('folderTreeContainer');
+      const toggleRawTreeBtn = document.getElementById('toggleRawTreeBtn');
+      const preflightList = document.getElementById('preflightList');
+      const apiNoticeCard = document.getElementById('apiNoticeCard');
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      const directPublishPanel = document.getElementById('directPublishPanel');
+      const headerSignInBtn = document.getElementById('headerSignInBtn');
+      const headerSignInLabel = document.getElementById('headerSignInLabel');
+      const headerAuthDot = document.getElementById('headerAuthDot');
+      const headerAuthWrap = document.getElementById('headerAuthWrap');
+      const headerSignOutPopover = document.getElementById('headerSignOutPopover');
+      const headerPopoverSub = document.getElementById('headerPopoverSub');
+      const confirmHeaderSignOutBtn = document.getElementById('confirmHeaderSignOutBtn');
+      const cancelHeaderSignOutBtn = document.getElementById('cancelHeaderSignOutBtn');
+      const updateSafeNote = document.getElementById('updateSafeNote');
+      const destNewBtn = document.getElementById('destNewBtn');
+      const destUpdateBtn = document.getElementById('destUpdateBtn');
+      const existingRepoPanel = document.getElementById('existingRepoPanel');
+      const existingRepoSelect = document.getElementById('existingRepoSelect');
+      const refreshReposBtn = document.getElementById('refreshReposBtn');
+      const scopeAllRadio = document.getElementById('scopeAllRadio');
+      const scopeSelectedRadio = document.getElementById('scopeSelectedRadio');
+      const selectedFilesCount = document.getElementById('selectedFilesCount');
+      const filePickerWrap = document.getElementById('filePickerWrap');
+      const filePickerList = document.getElementById('filePickerList');
+      const selectAllFilesBtn = document.getElementById('selectAllFilesBtn');
+      const clearAllFilesBtn = document.getElementById('clearAllFilesBtn');
+      const updateCommitMsgInput = document.getElementById('updateCommitMsgInput');
+      const signedOutBar = document.getElementById('signedOutBar');
+      const githubSignInBtn = document.getElementById('githubSignInBtn');
+      const githubSignInLabel = document.getElementById('githubSignInLabel');
+      const signedOutTitle = document.getElementById('signedOutTitle');
+      const signedOutSubtitle = document.getElementById('signedOutSubtitle');
+      const switchAccountBtn = document.getElementById('switchAccountBtn');
+      const connectedAccountBar = document.getElementById('connectedAccountBar');
+      const connectedAvatar = document.getElementById('connectedAvatar');
+      const connectedAccountText = document.getElementById('connectedAccountText');
+      const connectedAccountSub = document.getElementById('connectedAccountSub');
+      const signOutBtn = document.getElementById('signOutBtn');
+      const enablePagesDesc = document.getElementById('enablePagesDesc');
+      const successVercelLink = document.getElementById('successVercelLink');
+      const successVercelCoach = document.getElementById('successVercelCoach');
+      const vercelEnvStepLi = document.getElementById('vercelEnvStepLi');
+      const vercelCoachKeysList = document.getElementById('vercelCoachKeysList');
+      const hostingChoiceWrap = document.getElementById('hostingChoiceWrap');
+      const hostGithubBtn = document.getElementById('hostGithubBtn');
+      const hostVercelBtn = document.getElementById('hostVercelBtn');
+      const hostGithubRec = document.getElementById('hostGithubRec');
+      const hostVercelRec = document.getElementById('hostVercelRec');
+      const vercelOnlyBanner = document.getElementById('vercelOnlyBanner');
+      const vercelOnlyReason = document.getElementById('vercelOnlyReason');
+      const hostingChoiceCards = document.getElementById('hostingChoiceCards');
+      const rememberDeviceCheck = document.getElementById('rememberDeviceCheck');
+      const customDomainRow = document.getElementById('customDomainRow');
+      const customDomainInput = document.getElementById('customDomainInput');
+      const customDomainHint = document.getElementById('customDomainHint');
+      const buyDomainLink = document.getElementById('buyDomainLink');
+      if (buyDomainLink) buyDomainLink.href = NAMECHEAP_AFFILIATE_URL;
+      const sampleNoticeBar = document.getElementById('sampleNoticeBar');
+      const publishSummaryHint = document.getElementById('publishSummaryHint');
+      const publishNowBtn = document.getElementById('publishNowBtn');
+      const publishBtnLabel = document.getElementById('publishBtnLabel');
+      const publishProgressCard = document.getElementById('publishProgressCard');
+      const publishProgressTitle = document.getElementById('publishProgressTitle');
+      const publishProgressCount = document.getElementById('publishProgressCount');
+      const publishProgressBarWrap = document.getElementById('publishProgressBarWrap');
+      const publishProgressBar = document.getElementById('publishProgressBar');
+      const publishStagesList = document.getElementById('publishStagesList');
+      const publishErrorBox = document.getElementById('publishErrorBox');
+      const publishErrorMsg = document.getElementById('publishErrorMsg');
+      const installAppFixLink = document.getElementById('installAppFixLink');
+      if (installAppFixLink) installAppFixLink.href = GITHUB_APP_INSTALL_URL;
+      const publishSuccessCard = document.getElementById('publishSuccessCard');
+      const publishSuccessSubtitle = document.getElementById('publishSuccessSubtitle');
+      const successLiveLink = document.getElementById('successLiveLink');
+      const successRepoLink = document.getElementById('successRepoLink');
+      const successDomainChecklist = document.getElementById('successDomainChecklist');
+      const successDomainIntro = document.getElementById('successDomainIntro');
+      const successDomainRecordBox = document.getElementById('successDomainRecordBox');
+      const successDomainExplainer = document.getElementById('successDomainExplainer');
+      const copySuccessUrlBtn = document.getElementById('copySuccessUrlBtn');
+
+      githubUserInput.value = state.githubUser;
+
+      // ---------- Utilities ----------
+      let toastTimer = null;
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('is-visible');
+        }, 1900);
+      }
+
+      function copyToClipboard(text, btnEl) {
+        const done = () => {
+          showToast('Copied to clipboard');
+          if (btnEl) {
+            const orig = btnEl.textContent;
+            btnEl.classList.add('is-copied');
+            btnEl.textContent = 'Copied';
+            setTimeout(() => {
+              btnEl.classList.remove('is-copied');
+              btnEl.textContent = orig;
+            }, 1400);
+          }
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function fallbackCopy(text, onSuccess) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          onSuccess();
+        } catch (_) {
+          showToast('Select and copy manually');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function slugifyRepo(name) {
+        return (name || 'my-website')
+          .toLowerCase()
+          .replace(/[^a-z0-9._-]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'my-website';
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ---------- Sample Codebases ----------
+      const SAMPLES = {
+        static: {
+          rootName: 'studio-showcase',
+          files: [
+            { path: 'index.html', size: 4820, content: '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Showcase</title><link rel="stylesheet" href="./styles.css"></head><body><main class="wrap"><p class="eyebrow">Studio Showcase</p><h1>Minimal digital products.</h1><p class="sub">Loaded live from ./data/projects.json and ./styles.css.</p><div id="grid" class="grid"></div></main><script src="./app.js"><\/script></body></html>' },
+            { path: 'styles.css', size: 6140, content: 'body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;background:#fbfbfd;color:#111113}.wrap{max-width:680px;margin:0 auto;padding:64px 28px}.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73}h1{font-size:40px;letter-spacing:-.035em;margin:8px 0 12px}.sub{color:#6e6e73;margin:0 0 36px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.card{background:#fff;border:1px solid rgba(17,17,19,.08);border-radius:16px;padding:18px}.card h3{margin:0 0 4px;font-size:15px}.card p{margin:0;font-size:13px;color:#6e6e73}' },
+            { path: 'app.js', size: 3920, content: 'fetch("./data/projects.json").then(r=>r.json()).then(items=>{document.getElementById("grid").innerHTML=items.map(i=>`<div class="card"><h3>${i.name}</h3><p>${i.summary}</p></div>`).join("");});' },
+            { path: 'data/projects.json', size: 12400, content: '[{"name":"Lumen Notes","summary":"Fast local-first writing app."},{"name":"Tempo Audio","summary":"Minimalist sound design toolkit."},{"name":"Atlas Field","summary":"Offline map & field journal."}]' },
+            { path: 'data/metrics.csv', size: 4210, content: 'month,visits\nOct,1420\nNov,2890' },
+            { path: 'images/hero.webp', size: 284000 },
+            { path: 'images/preview-1.png', size: 196000 },
+            { path: 'images/logo.svg', size: 2400 },
+            { path: '.DS_Store', size: 6148 }
+          ]
+        },
+        vite: {
+          rootName: 'product-dashboard',
+          files: [
+            { path: 'package.json', size: 1120, content: '{"name":"product-dashboard","scripts":{"dev":"vite","build":"vite build"},"dependencies":{"react":"^18.3.0"}}' },
+            { path: 'vite.config.js', size: 320 },
+            { path: 'index.html', size: 620 },
+            { path: 'src/App.jsx', size: 5400 },
+            { path: 'src/main.jsx', size: 410 },
+            { path: 'src/data/catalog.json', size: 18500 },
+            { path: 'public/images/cover.jpg', size: 342000 },
+            { path: 'public/images/icon.svg', size: 1900 },
+            { path: '.env', size: 148 },
+            { path: 'node_modules/react/index.js', size: 42000 }
+          ]
+        },
+        nested: {
+          rootName: 'ai-export-bundle',
+          files: [
+            { path: 'website/Index.html', size: 3900, content: '<link rel="stylesheet" href="/styles.css">\n<img src="/images/banner.png">\n<script>fetch("/data/items.json")<\/script>' },
+            { path: 'website/styles.css', size: 4100 },
+            { path: 'website/data/items.json', size: 8900 },
+            { path: 'website/images/banner.png', size: 410000 },
+            { path: 'website/images/thumb.png', size: 145000 },
+            { path: 'notes.txt', size: 840 },
+            { path: '.DS_Store', size: 6148 }
+          ]
+        },
+        ai_api: {
+          rootName: 'ai-briefing-app',
+          files: [
+            { path: 'index.html', size: 4100, content: '<link rel="stylesheet" href="/styles.css">\n<img src="/images/logo.svg">' },
+            { path: 'styles.css', size: 3400 },
+            { path: 'api/summarize.js', size: 2800, content: 'const key = process.env.OPENAI_API_KEY;\nconst weather = process.env.OPENWEATHER_API_KEY;' },
+            { path: 'data/prompts.json', size: 5200 },
+            { path: 'images/logo.svg', size: 1850 },
+            { path: '.env', size: 140, content: 'OPENAI_API_KEY=sk-placeholder-replace-me\nOPENWEATHER_API_KEY=your_openweather_key_here\nSTRIPE_SECRET_KEY=sk_test_placeholder' },
+            { path: '.DS_Store', size: 6148 }
+          ]
+        }
+      };
+
+      // ---------- Folder Analysis ----------
+      function analyzeProject(rootName, fileList) {
+        const cleanRoot = rootName || 'my-website';
+        const totalBytes = fileList.reduce((acc, f) => acc + (f.size || 0), 0);
+
+        const skippedFiles = [];
+        const activeFiles = [];
+        const largeFiles = [];
+        let hasEnv = false;
+        let hasNodeModules = false;
+        let hasDsStore = false;
+
+        fileList.forEach(f => {
+          const p = f.path.replace(/^\/+/, '');
+          const parts = p.split('/');
+          const base = parts[parts.length - 1];
+
+          if (parts.includes('node_modules')) {
+            hasNodeModules = true;
+            skippedFiles.push({ ...f, reason: 'Generated dependencies (rebuilt automatically, never uploaded)' });
+            return;
+          }
+          if (parts.includes('.git')) {
+            skippedFiles.push({ ...f, reason: 'Local git metadata' });
+            return;
+          }
+          if (base === '.DS_Store' || base === 'Thumbs.db') {
+            hasDsStore = true;
+            skippedFiles.push({ ...f, reason: 'OS system file (safe to skip)' });
+            return;
+          }
+          if (base === '.env' || base.startsWith('.env.local')) {
+            hasEnv = true;
+            skippedFiles.push({ ...f, reason: 'Contains private API keys (kept local)' });
+            return;
+          }
+          if ((f.size || 0) > 25 * 1024 * 1024) {
+            largeFiles.push(f);
+          }
+          activeFiles.push({ ...f, path: p });
+        });
+
+        // Detect top-level folders
+        const topFoldersSet = new Set();
+        const dataFolders = new Set();
+        const imageFolders = new Set();
+
+        activeFiles.forEach(f => {
+          const parts = f.path.split('/');
+          if (parts.length > 1) {
+            topFoldersSet.add(parts[0] + '/');
+            parts.slice(0, -1).forEach(seg => {
+              const lower = seg.toLowerCase();
+              if (['data', 'datasets', 'json', 'content'].includes(lower)) dataFolders.add(seg + '/');
+              if (['images', 'img', 'assets', 'media', 'photos', 'icons'].includes(lower)) imageFolders.add(seg + '/');
+            });
+          }
+        });
+
+        // Detect entry points & stack
+        const rootIndex = activeFiles.find(f => f.path.toLowerCase() === 'index.html');
+        const nestedIndex = !rootIndex ? activeFiles.find(f => f.path.toLowerCase().endsWith('/index.html')) : null;
+        const packageJson = activeFiles.find(f => f.path === 'package.json' || f.path.endsWith('/package.json'));
+        const hasVercelConfig = activeFiles.some(f => f.path === 'vercel.json' || f.path.startsWith('api/'));
+        const hasIndexCaseMismatch = rootIndex && rootIndex.path !== 'index.html';
+
+        let stack = 'static'; // 'static' | 'nested-static' | 'build-app' | 'assets-only'
+        let stackLabel = 'Static Website';
+        let frameworkHint = '';
+
+        if (hasVercelConfig && !packageJson) {
+          stack = 'build-app';
+          stackLabel = 'Full-Stack Web App';
+          frameworkHint = 'Vercel';
+        } else if (packageJson) {
+          stack = 'build-app';
+          const pkgText = packageJson.content || '';
+          if (pkgText.includes('next')) {
+            stackLabel = 'Next.js App';
+            frameworkHint = 'Next.js';
+          } else if (pkgText.includes('vite') || pkgText.includes('react')) {
+            stackLabel = 'React / Vite App';
+            frameworkHint = 'Vite';
+          } else {
+            stackLabel = 'Node Web App';
+            frameworkHint = 'Node';
+          }
+        } else if (rootIndex) {
+          stack = 'static';
+          stackLabel = 'Static Website';
+        } else if (nestedIndex) {
+          stack = 'nested-static';
+          stackLabel = 'Nested Static Site';
+        } else {
+          stack = 'assets-only';
+          stackLabel = 'Data & Assets Folder';
+        }
+
+        // Check for leading-slash asset paths in HTML/JS that break on username.github.io/repo-name/
+        let hasLeadingSlashPaths = false;
+        activeFiles.forEach(f => {
+          if (f.content && /(src|href)=["']\/(images|img|assets|data|styles|css|js)|fetch\(["']\/data\//i.test(f.content)) {
+            hasLeadingSlashPaths = true;
+          }
+        });
+
+        // Build plain-English readiness findings (ordered cleanly: blockers, then safe Bridge auto-fixes)
+        const issues = []; // { kind: 'autofix' | 'action' | 'after_upload', title, detail, aiPrompt? }
+
+        if (stack === 'nested-static') {
+          const parentDir = nestedIndex.path.split('/').slice(0, -1).join('/');
+          issues.push({
+            kind: 'autofix',
+            title: `Move your website out of the extra "${parentDir}/" folder`,
+            detail: `Your homepage is tucked one folder deep, so your link would show a blank page. Bridge uploads the contents of ${parentDir}/ to the top level without changing your code or touching files on your computer.`
+          });
+        } else if (stack === 'assets-only') {
+          issues.push({
+            kind: 'action',
+            title: 'Your folder is missing a main webpage file',
+            detail: 'We found your data or images, but no homepage file (index.html) to display them. Ask your AI tool to create one, then drop the updated folder back in.',
+            aiPrompt: `I'm trying to launch my project folder ("${cleanRoot}") as a live website, but it doesn't have an index.html homepage file at the top level. Please create a complete, working index.html file that connects my existing files (${activeFiles.slice(0, 6).map(f => f.path).join(', ')}) using relative paths like ./images/ and ./data/.`
+          });
+        }
+
+        if (hasLeadingSlashPaths && stack !== 'build-app') {
+          issues.push({
+            kind: 'autofix',
+            title: 'Fix image and data links so they load on GitHub',
+            detail: 'Links starting with "/" break on github.io links. Bridge only adds a leading dot ("./") to those file paths on upload. Your design, logic, and local files stay untouched.'
+          });
+        }
+
+        if (hasIndexCaseMismatch) {
+          issues.push({
+            kind: 'autofix',
+            title: `Make homepage filename lowercase (${rootIndex.path} to index.html)`,
+            detail: 'Web servers look specifically for lowercase "index.html". Bridge only changes the capitalization of this filename during upload so your page opens properly.'
+          });
+        }
+
+        if (hasEnv || hasNodeModules || hasDsStore) {
+          const strippedNames = [
+            hasEnv ? 'your private .env keys' : null,
+            hasNodeModules ? 'heavy node_modules files' : null,
+            hasDsStore ? 'Mac system files (.DS_Store)' : null
+          ].filter(Boolean).join(' and ');
+          issues.push({
+            kind: 'autofix',
+            alwaysOn: true,
+            title: `Leave out ${strippedNames}`,
+            detail: 'Bridge always skips these files during upload so your secrets and computer clutter never reach GitHub. Nothing is deleted from your computer.'
+          });
+        }
+
+        if (largeFiles.length > 0) {
+          issues.push({
+            kind: 'action',
+            title: `${largeFiles.length} file${largeFiles.length > 1 ? 's are' : ' is'} very large (over 25 MB)`,
+            detail: 'GitHub works best with smaller web assets. Try compressing large images or videos before launching.',
+            aiPrompt: `My website folder has large files (${largeFiles.map(f => f.path).join(', ')}) over 25 MB. Help me optimize or compress them for fast web hosting.`
+          });
+        }
+
+        // Detect API keys & environment variables across all scanned files (including .env)
+        const API_CATALOG = {
+          OPENAI_API_KEY: { provider: 'OpenAI', url: 'https://platform.openai.com/api-keys', secret: true, hint: 'Create a secret key in OpenAI Platform' },
+          ANTHROPIC_API_KEY: { provider: 'Anthropic', url: 'https://console.anthropic.com/settings/keys', secret: true, hint: 'Create a key in Anthropic Console' },
+          GEMINI_API_KEY: { provider: 'Google Gemini', url: 'https://aistudio.google.com/app/apikey', secret: true, hint: 'Generate a key in Google AI Studio' },
+          GOOGLE_API_KEY: { provider: 'Google Cloud', url: 'https://console.cloud.google.com/apis/credentials', secret: true, hint: 'Create credentials in Google Cloud' },
+          GOOGLE_MAPS_API_KEY: { provider: 'Google Maps', url: 'https://console.cloud.google.com/google/maps-apis/credentials', secret: false, hint: 'Restrict key to your live domain' },
+          STRIPE_SECRET_KEY: { provider: 'Stripe', url: 'https://dashboard.stripe.com/apikeys', secret: true, hint: 'Copy Secret key from Stripe Dashboard' },
+          STRIPE_PUBLISHABLE_KEY: { provider: 'Stripe (Public)', url: 'https://dashboard.stripe.com/apikeys', secret: false, hint: 'Safe for browser checkout' },
+          SUPABASE_URL: { provider: 'Supabase', url: 'https://supabase.com/dashboard', secret: false, hint: 'Project URL from Supabase Settings → API' },
+          SUPABASE_ANON_KEY: { provider: 'Supabase (Anon)', url: 'https://supabase.com/dashboard', secret: false, hint: 'Public anon key (use Row Level Security)' },
+          SUPABASE_SERVICE_ROLE_KEY: { provider: 'Supabase (Secret)', url: 'https://supabase.com/dashboard', secret: true, hint: 'Server-only service role key' },
+          OPENWEATHER_API_KEY: { provider: 'OpenWeather', url: 'https://home.openweathermap.org/api_keys', secret: true, hint: 'Copy API key from OpenWeather' },
+          RESEND_API_KEY: { provider: 'Resend', url: 'https://resend.com/api-keys', secret: true, hint: 'Create an API key in Resend' },
+          MAPBOX_ACCESS_TOKEN: { provider: 'Mapbox', url: 'https://account.mapbox.com/access-tokens/', secret: false, hint: 'Restrict token to your domain' },
+          GITHUB_CLIENT_ID: { provider: 'GitHub App', url: 'https://github.com/settings/apps/new', secret: true, hint: 'Deploy on Vercel first to get your URL, then create a GitHub App and copy its Client ID' },
+          GITHUB_CLIENT_SECRET: { provider: 'GitHub App', url: 'https://github.com/settings/apps/new', secret: true, hint: 'In your GitHub App settings, click "Generate a new client secret" and paste it here' }
+        };
+
+        const detectedApiMap = new Map();
+        const addApiKey = (envName, sourceFile) => {
+          const clean = envName.trim();
+          if (!clean || clean.length < 4 || ['NODE_ENV', 'APP_URL', 'PORT', 'PATH', 'HOME'].includes(clean)) return;
+          if (!detectedApiMap.has(clean)) {
+            const known = API_CATALOG[clean];
+            const isPublic = known ? !known.secret : /^(NEXT_PUBLIC_|VITE_|PUBLIC_)/i.test(clean);
+            detectedApiMap.set(clean, {
+              name: clean,
+              provider: known ? known.provider : clean.replace(/_(API_KEY|SECRET_KEY|KEY|TOKEN|SECRET)$/i, '').replace(/_/g, ' '),
+              url: known ? known.url : '',
+              secret: !isPublic,
+              hint: known ? known.hint : (isPublic ? 'Client-side key (restrict by domain)' : 'Keep server-side in host Environment Variables'),
+              sourceFile
+            });
+          }
+        };
+
+        fileList.forEach(f => {
+          const txt = f.content || '';
+          if (!txt) return;
+          const base = (f.path || '').split('/').pop().toLowerCase();
+          if (base === '.env' || base.startsWith('.env.')) {
+            txt.split(/\r?\n/).forEach(line => {
+              const m = line.match(/^\s*([A-Z][A-Z0-9_]{2,})\s*=/);
+              if (m) addApiKey(m[1], f.path);
+            });
+          }
+          if (/\.(js|jsx|ts|tsx|py|mjs|cjs)$/i.test(base)) {
+            const envRegex = /(?:process\.env\.|import\.meta\.env\.)([A-Z][A-Z0-9_]{2,})/g;
+            let em;
+            while ((em = envRegex.exec(txt)) !== null) {
+              addApiKey(em[1], f.path);
+            }
+          }
+        });
+
+        const detectedApis = Array.from(detectedApiMap.values());
+        const hasSecretApis = detectedApis.some(a => a.secret);
+
+        if (hasSecretApis) {
+          const secretList = detectedApis.filter(a => a.secret);
+          const secretNames = secretList.map(a => a.name).join(', ');
+          const onlyGithubAppKeys = secretList.every(a => a.name === 'GITHUB_CLIENT_ID' || a.name === 'GITHUB_CLIENT_SECRET');
+          issues.push({
+            kind: 'after_upload',
+            title: `Private API keys (${secretList.length} detected)`,
+            detail: onlyGithubAppKeys
+              ? `This app needs ${secretNames}. Upload your code to GitHub first, launch on Vercel to get your live URL, then Bridge will show you how to generate and paste those keys into Vercel.`
+              : `This app needs ${secretNames}. You can grab these keys from each provider now or right after upload. Bridge keeps them out of GitHub and walks you through pasting them safely into Vercel on the next step.`
+          });
+        }
+
+        // Build concrete Auto-Fix plan (plain English, never touches intentional Vercel/build folders)
+        const autoFixes = [];
+        const nestedDir = (stack === 'nested-static' && nestedIndex) ? nestedIndex.path.split('/').slice(0, -1).join('/') : null;
+        if (nestedDir) {
+          autoFixes.push({
+            id: 'lift-nested',
+            label: `Move your homepage out of "${nestedDir}/"`,
+            detail: 'So your live link opens straight to your website instead of an empty folder.'
+          });
+        }
+        const indexFile = rootIndex || (stack === 'nested-static' ? nestedIndex : null);
+        const needsLowerIndex = Boolean(indexFile && indexFile.path.split('/').pop() !== 'index.html');
+        if (needsLowerIndex) {
+          autoFixes.push({
+            id: 'lowercase-index',
+            label: `Fix homepage filename (${indexFile.path.split('/').pop()} → index.html)`,
+            detail: 'Makes sure web servers find your homepage automatically.'
+          });
+        }
+        if (hasLeadingSlashPaths && stack !== 'build-app') {
+          autoFixes.push({
+            id: 'relative-paths',
+            label: 'Fix broken image and data links',
+            detail: 'Adjusts file paths so your pictures and data load properly once online.'
+          });
+        }
+        if (hasEnv || hasNodeModules || hasDsStore) {
+          const stripped = [hasEnv ? 'private .env keys' : null, hasNodeModules ? 'node_modules/' : null, hasDsStore ? 'Mac system files' : null].filter(Boolean).join(' & ');
+          autoFixes.push({
+            id: 'strip-and-gitignore',
+            label: `Leave out ${stripped}`,
+            detail: 'Keeps private keys and computer clutter out of GitHub.'
+          });
+        }
+
+        // Recommend best default method
+        let recommendedMethod = 'web';
+        if (hasNodeModules || activeFiles.length > 90 || largeFiles.length > 0 || stack === 'build-app') {
+          recommendedMethod = 'desktop';
+        }
+
+        return {
+          rootName: cleanRoot,
+          totalFiles: fileList.length,
+          activeFiles,
+          skippedFiles,
+          totalBytes,
+          topFolders: [...topFoldersSet],
+          dataFolders: [...dataFolders],
+          imageFolders: [...imageFolders],
+          stack,
+          stackLabel,
+          frameworkHint,
+          hasPackageJson: Boolean(packageJson),
+          canPreview: Boolean(!packageJson && (rootIndex || nestedIndex)),
+          nestedDir,
+          needsLowerIndex,
+          hasLeadingSlashPaths,
+          hasEnv,
+          hasNodeModules,
+          hasDsStore,
+          detectedApis,
+          hasSecretApis,
+          autoFixes,
+          issues,
+          recommendedMethod
+        };
+      }
+
+      // ---------- Generate .gitignore ----------
+      function buildGitignore(project) {
+        const lines = ['# OS files', '.DS_Store', 'Thumbs.db'];
+        if (project.stack === 'build-app' || project.hasNodeModules) {
+          lines.push('', '# Dependencies & build output', 'node_modules/', 'dist/', '.next/');
+        }
+        if (project.hasEnv || project.stack === 'build-app') {
+          lines.push('', '# Secrets & API keys', '.env', '.env.local', '.env.*.local');
+        }
+        return lines.join('\n');
+      }
+
+      // ---------- Render Functions ----------
+      function updateLiveUrl() {
+        if (!state.project) return;
+        const user = (state.githubUser || 'your-username').trim();
+        const repo = slugifyRepo(state.repoName || state.project.rootName);
+        const cleanDomain = (state.customDomain || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+        if (!state.enablePages) {
+          liveUrlPreview.textContent = state.destMode === 'update'
+            ? 'Your existing Vercel live link'
+            : 'Assigned by Vercel on launch';
+          liveUrlPreview.classList.add('text-[#6E6E73]');
+          liveUrlPreview.classList.remove('text-[#111113]');
+          copyLiveUrlBtn.classList.add('hidden');
+        } else {
+          const url = cleanDomain ? `https://${cleanDomain}` : `https://${user}.github.io/${repo}/`;
+          liveUrlPreview.textContent = url;
+          liveUrlPreview.classList.remove('text-[#6E6E73]');
+          liveUrlPreview.classList.add('text-[#111113]');
+          copyLiveUrlBtn.classList.remove('hidden');
+        }
+      }
+
+      function renderFolderTree(project) {
+        if (state.showRawTree) {
+          const allLines = [
+            ...project.activeFiles.slice(0, 60).map(f =>
+              `<div class="flex items-center justify-between gap-2 py-0.5"><span class="truncate text-[#111113]">${escapeHtml(f.path)}</span><span class="text-[#9A9AA0] shrink-0">${formatBytes(f.size)}</span></div>`
+            ),
+            ...project.skippedFiles.slice(0, 15).map(f =>
+              `<div class="flex items-center justify-between gap-2 py-0.5"><span class="truncate text-[#9A9AA0] line-through">${escapeHtml(f.path)}</span><span class="text-[#9A9AA0] shrink-0">left out</span></div>`
+            )
+          ];
+          if (project.activeFiles.length > 60) {
+            allLines.push(`<div class="text-[#9A9AA0] pt-1">+ ${project.activeFiles.length - 60} more files</div>`);
+          }
+          folderTreeContainer.innerHTML = `<div class="code-box p-3.5 max-h-60 overflow-y-auto mono text-[12px] leading-[1.6]">${allLines.join('')}</div>`;
+          return;
+        }
+
+        const groups = {
+          pages: { title: 'Your webpage & design', desc: 'The pages, styling, and interactive code visitors see.', files: [], badge: 'Going live' },
+          images: { title: 'Images & visuals', desc: 'Photos, logos, and icons shown on your site.', files: [], badge: 'Going live' },
+          data: { title: 'Data & content', desc: 'Spreadsheets, JSON, and text your site loads.', files: [], badge: 'Going live' },
+          other: { title: 'Other project files', desc: 'Supporting configuration and extra files.', files: [], badge: 'Going live' }
+        };
+
+        project.activeFiles.forEach(f => {
+          const lower = f.path.toLowerCase();
+          if (/\.(html|htm|css|js|jsx|ts|tsx)$/.test(lower)) {
+            groups.pages.files.push(f);
+          } else if (/\.(png|jpe?g|gif|webp|svg|ico|avif|mp4|webm|woff2?)$/.test(lower)) {
+            groups.images.files.push(f);
+          } else if (/\.(json|csv|tsv|xml|md|txt|yaml|yml)$/.test(lower) && !lower.endsWith('package.json')) {
+            groups.data.files.push(f);
+          } else {
+            groups.other.files.push(f);
+          }
+        });
+
+        const cards = [];
+        const renderGroupCard = (g, isSkipped) => {
+          if (g.files.length === 0) return;
+          const visible = g.files.slice(0, 6);
+          const extra = g.files.length - visible.length;
+          const pills = visible.map(f => {
+            const name = f.path.split('/').pop();
+            const cls = isSkipped
+              ? 'text-[#9A9AA0] bg-[#F4F4F6] line-through'
+              : 'text-[#111113] bg-[#F4F4F6]';
+            return `<span class="text-[11.5px] px-2.5 py-0.5 rounded-full ${cls}">${escapeHtml(name)}</span>`;
+          }).join('');
+          const extraPill = extra > 0
+            ? `<span class="text-[11.5px] px-2.5 py-0.5 rounded-full text-[#6E6E73] bg-[#F4F4F6]">+${extra} more</span>`
+            : '';
+
+          const statusChip = isSkipped
+            ? '<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Kept private</span>'
+            : `<span class="text-[11px] text-[#6E6E73] shrink-0">${g.files.length} file${g.files.length === 1 ? '' : 's'}</span>`;
+
+          cards.push(`
+            <div class="rounded-2xl bg-white border border-[rgba(17,17,19,0.07)] p-3.5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-[13px] font-medium text-[#111113]">${escapeHtml(g.title)}</p>
+                  <p class="text-[12px] text-[#6E6E73] mt-0.5">${escapeHtml(g.desc)}</p>
+                </div>
+                ${statusChip}
+              </div>
+              <div class="flex flex-wrap gap-1.5 mt-2.5">${pills}${extraPill}</div>
+            </div>
+          `);
+        };
+
+        renderGroupCard(groups.pages, false);
+        renderGroupCard(groups.images, false);
+        renderGroupCard(groups.data, false);
+        renderGroupCard(groups.other, false);
+
+        if (project.skippedFiles.length > 0) {
+          renderGroupCard({
+            title: 'Left out automatically',
+            desc: 'Private keys, system clutter, or heavy packages Bridge keeps off GitHub for you.',
+            files: project.skippedFiles
+          }, true);
+        }
+
+        folderTreeContainer.innerHTML = cards.join('');
+      }
+
+      function renderPreflight(project) {
+        const isUpdate = state.destMode === 'update';
+        const actionIssues = (project.issues || []).filter(i => i.kind === 'action');
+        const autoIssues = (project.issues || []).filter(i => i.kind === 'autofix');
+        const apiIssues = (project.issues || []).filter(i => i.kind === 'after_upload');
+
+        // 1. Render separate Private API Keys card (completely independent from code fixes)
+        if (project.hasSecretApis) {
+          const secretNames = (project.detectedApis || []).filter(a => a.secret).map(a => a.name).join(', ');
+          if (isUpdate) {
+            apiNoticeCard.innerHTML = `
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-[13px] font-medium text-[#111113]">Confirm your private keys are already set up</p>
+                <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Quick check</span>
+              </div>
+              <p class="text-[12px] text-[#6E6E73] mt-1 leading-[1.5]">This app uses <span class="mono text-[11.5px] text-[#111113]">${escapeHtml(secretNames)}</span>. Make sure they're already saved in your Vercel settings and your site was running smoothly before. If this update added any new keys, add them in Vercel too.</p>
+            `;
+          } else {
+            const apiItem = apiIssues[0];
+            apiNoticeCard.innerHTML = `
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-[13px] font-medium text-[#111113]">${escapeHtml(apiItem ? apiItem.title : 'Private API keys detected')}</p>
+                <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#111113] shrink-0">Pasted on Vercel</span>
+              </div>
+              <p class="text-[12px] text-[#6E6E73] mt-1 leading-[1.5]">${escapeHtml(apiItem ? apiItem.detail : `This app uses ${secretNames}. Bridge keeps them out of GitHub and walks you through pasting them into Vercel on the next step.`)}</p>
+            `;
+          }
+          apiNoticeCard.classList.remove('hidden');
+        } else {
+          apiNoticeCard.classList.add('hidden');
+          apiNoticeCard.innerHTML = '';
+        }
+
+        // 2. Render Code Readiness & Auto-fix card (strictly code checks + Bridge fixes)
+        if (actionIssues.length === 0 && autoIssues.length === 0) {
+          const okTitle = isUpdate ? 'Your code looks good. Ready to update.' : 'Your code looks good. Ready to launch.';
+          const okSub = isUpdate
+            ? 'Bridge will push your updated files while keeping your existing live link and settings intact.'
+            : "Everything is in the right place and you don't need to change a thing. Preview your site or launch it below.";
+          preflightList.innerHTML = `
+            <div class="p-4 flex items-start gap-3">
+              <span class="w-5 h-5 rounded-full bg-[#0071E3] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <div>
+                <p class="text-[13.5px] font-medium text-[#111113]">${escapeHtml(okTitle)}</p>
+                <p class="text-[12.5px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(okSub)}</p>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const hasToggleableAuto = autoIssues.some(i => !i.alwaysOn);
+
+        // If the ONLY thing detected is an always-on safety skip (.env / .DS_Store / node_modules), render ONE cohesive card with zero repetition
+        if (actionIssues.length === 0 && !hasToggleableAuto && autoIssues.length > 0) {
+          const skipItem = autoIssues[0];
+          const okTitle = isUpdate ? 'Your code looks good. Ready to update.' : 'Your code looks good. Ready to launch.';
+          preflightList.innerHTML = `
+            <div class="p-4 flex items-start gap-3">
+              <span class="w-5 h-5 rounded-full bg-[#0071E3] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-medium text-[#111113]">${escapeHtml(okTitle)}</p>
+                <p class="text-[12.5px] text-[#6E6E73] mt-1 leading-[1.5]">Bridge will automatically ${escapeHtml(skipItem.title.toLowerCase())} during upload so only clean website files go to GitHub. Nothing on your computer is changed or deleted.</p>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const headerTitle = actionIssues.length > 0
+          ? 'One quick thing to sort out before launching'
+          : (state.autoFix
+              ? `Good to go. Bridge will safely tidy up ${autoIssues.length} small ${autoIssues.length === 1 ? 'detail' : 'details'}.`
+              : `${autoIssues.length} small ${autoIssues.length === 1 ? 'detail' : 'details'} found (Auto-fix is off).`);
+        const headerSub = actionIssues.length > 0
+          ? 'Review the note below so your website works properly once it goes live.'
+          : (state.autoFix
+              ? 'Highly recommended so your live link opens cleanly and images load. Nothing on your computer is changed.'
+              : 'Auto-fix is highly recommended so your live link opens cleanly. Only turn it off if you want your exact original folder layout kept as-is.');
+
+        const inlineToggleHtml = hasToggleableAuto ? `
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[11.5px] text-[#6E6E73]">Auto-fix (recommended)</span>
+            <button id="inlineAutoFixToggle" type="button" role="switch" aria-checked="${state.autoFix ? 'true' : 'false'}" class="toggle-pill" aria-label="Toggle recommended upload fixes"></button>
+          </div>
+        ` : '';
+
+        const combined = [...autoIssues, ...actionIssues];
+        const rowsHtml = combined.map((item, idx) => {
+          const isAuto = item.kind === 'autofix';
+          const isAlways = Boolean(item.alwaysOn);
+          const badge = isAuto
+            ? (isAlways
+                ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#6E6E73] shrink-0">Always on</span>'
+                : (state.autoFix
+                    ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#6E6E73] shrink-0">Auto-fixed</span>'
+                    : '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#9A9AA0] shrink-0">Skipped</span>'))
+            : '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Needs attention</span>';
+          const promptBtn = item.aiPrompt
+            ? `<button type="button" data-copy-ai-prompt="${idx}" class="copy-btn mt-2.5 inline-flex items-center gap-1.5">Copy fix prompt for ChatGPT / Claude</button>`
+            : '';
+          const rowOpacity = (isAuto && !isAlways && !state.autoFix) ? 'opacity-55' : '';
+          return `
+            <div class="px-4 py-3 border-t border-[rgba(17,17,19,0.06)] bg-white ${rowOpacity}">
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-[13px] font-medium text-[#111113]">${escapeHtml(item.title)}</p>
+                ${badge}
+              </div>
+              <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(item.detail)}</p>
+              ${promptBtn}
+            </div>
+          `;
+        }).join('');
+
+        preflightList.innerHTML = `
+          <div class="p-4 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="w-5 h-5 rounded-full ${actionIssues.length > 0 ? 'bg-[rgba(0,113,227,0.12)] text-[#0071E3]' : 'bg-[#0071E3] text-white'} inline-flex items-center justify-center shrink-0 mt-0.5">
+                ${actionIssues.length > 0
+                  ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+                  : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+                }
+              </span>
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-medium text-[#111113]">${escapeHtml(headerTitle)}</p>
+                <p class="text-[12.5px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(headerSub)}</p>
+              </div>
+            </div>
+            ${inlineToggleHtml}
+          </div>
+          ${rowsHtml}
+        `;
+
+        const inlineToggle = document.getElementById('inlineAutoFixToggle');
+        if (inlineToggle) {
+          inlineToggle.addEventListener('click', () => {
+            state.autoFix = !state.autoFix;
+            if (state.project && state.project.nestedDir) {
+              state.liftNested = state.autoFix;
+            }
+            renderPreflight(project);
+            renderDirectPanel();
+          });
+        }
+
+        preflightList.querySelectorAll('[data-copy-ai-prompt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-copy-ai-prompt'));
+            const item = combined[idx];
+            if (item && item.aiPrompt) {
+              copyToClipboard(item.aiPrompt, btn);
+            }
+          });
+        });
+      }
+
+      function renderDirectPanel() {
+        const p = state.project;
+        if (!p) return;
+
+        const requiresVercel = p.hasSecretApis || p.stack === 'build-app';
+        if (requiresVercel) state.enablePages = false;
+
+        hostingChoiceWrap.classList.toggle('hidden', state.destMode === 'update');
+        vercelOnlyBanner.classList.toggle('hidden', !requiresVercel);
+        hostingChoiceCards.classList.toggle('hidden', requiresVercel);
+
+        if (requiresVercel) {
+          vercelOnlyReason.textContent = p.hasSecretApis
+            ? 'This app uses private API keys or backend code, so it cannot run on static GitHub Pages. Bridge will save your code safely to GitHub first, then open a 1-click link to launch it free on Vercel.'
+            : `This ${p.frameworkHint || 'web'} app needs an automatic build step that static GitHub Pages cannot run. Bridge will save your code to GitHub first, then open a 1-click link to launch it free on Vercel.`;
+          enablePagesDesc.textContent = '';
+        } else {
+          hostGithubRec.classList.remove('hidden');
+          hostVercelRec.classList.add('hidden');
+          hostGithubBtn.setAttribute('aria-pressed', state.enablePages ? 'true' : 'false');
+          hostVercelBtn.setAttribute('aria-pressed', state.enablePages ? 'false' : 'true');
+          enablePagesDesc.textContent = '';
+        }
+        customDomainRow.classList.toggle('hidden', !state.enablePages);
+
+        sampleNoticeBar.classList.toggle('hidden', !state.isSample);
+
+        // Destination mode UI
+        const isUpdate = state.destMode === 'update';
+        destNewBtn.setAttribute('aria-pressed', isUpdate ? 'false' : 'true');
+        destUpdateBtn.setAttribute('aria-pressed', isUpdate ? 'true' : 'false');
+        existingRepoPanel.classList.toggle('hidden', !isUpdate);
+        updateSafeNote.classList.toggle('hidden', !isUpdate);
+        scopeAllRadio.checked = state.updateScope === 'all';
+        scopeSelectedRadio.checked = state.updateScope === 'selected';
+        filePickerWrap.classList.toggle('hidden', !(isUpdate && state.updateScope === 'selected'));
+
+        if (isUpdate) {
+          const pickedCount = state.updateScope === 'all' ? p.activeFiles.length : state.selectedFilePaths.size;
+          selectedFilesCount.textContent = `${pickedCount} of ${p.activeFiles.length} file${p.activeFiles.length === 1 ? '' : 's'}`;
+          if (state.updateScope === 'selected') {
+            renderFilePicker(p);
+          }
+          publishBtnLabel.textContent = 'Save changes to website';
+          const targetLabel = state.selectedRepoName || 'selected repo';
+          publishSummaryHint.textContent = `Updates ${pickedCount} file${pickedCount === 1 ? '' : 's'} in ${targetLabel} (keeps existing Vercel & env vars intact).`;
+        } else {
+          publishBtnLabel.textContent = state.destMode === 'update' ? 'Save changes to website' : 'Launch new website';
+          const fileCount = p.activeFiles.length;
+          const fixSuffix = state.autoFix && p.autoFixes.length > 0 ? ` (${p.autoFixes.length} auto-fix${p.autoFixes.length > 1 ? 'es' : ''})` : '';
+          const pagesText = state.enablePages && p.stack !== 'build-app' && !p.hasSecretApis ? ', then turns on GitHub Pages.' : ', ready for Vercel.';
+          publishSummaryHint.textContent = `Creates public repo, uploads ${fileCount} file${fileCount === 1 ? '' : 's'}${fixSuffix}${pagesText}`;
+        }
+      }
+
+      function renderFilePicker(project) {
+        filePickerList.innerHTML = project.activeFiles.map(f => {
+          const checked = state.selectedFilePaths.has(f.path);
+          return `
+            <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded-lg hover:bg-[#F4F4F6] cursor-pointer">
+              <span class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" data-pick-file="${escapeHtml(f.path)}" ${checked ? 'checked' : ''} class="accent-[#0071E3] shrink-0">
+                <span class="mono text-[11.5px] text-[#111113] truncate">${escapeHtml(f.path)}</span>
+              </span>
+              <span class="text-[11px] text-[#9A9AA0] shrink-0">${formatBytes(f.size)}</span>
+            </label>
+          `;
+        }).join('');
+
+        filePickerList.querySelectorAll('[data-pick-file]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const fp = cb.getAttribute('data-pick-file');
+            if (cb.checked) state.selectedFilePaths.add(fp);
+            else state.selectedFilePaths.delete(fp);
+            renderDirectPanel();
+          });
+        });
+      }
+
+      function populateRepoSelect() {
+        if (!state.connectedUser) {
+          existingRepoSelect.innerHTML = '<option value="">Sign in with GitHub to load your repositories…</option>';
+          return;
+        }
+        if (state.userRepos.length === 0) {
+          existingRepoSelect.innerHTML = '<option value="">No repositories found yet</option>';
+          return;
+        }
+        existingRepoSelect.innerHTML = state.userRepos.map(r => {
+          const vis = r.private ? 'Private' : 'Public';
+          return `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)} (${vis} · ${escapeHtml(r.default_branch || 'main')})</option>`;
+        }).join('');
+        if (state.selectedRepoName && state.userRepos.some(r => r.name === state.selectedRepoName)) {
+          existingRepoSelect.value = state.selectedRepoName;
+        } else {
+          state.selectedRepoName = state.userRepos[0].name;
+          state.selectedRepoBranch = state.userRepos[0].default_branch || 'main';
+          existingRepoSelect.value = state.selectedRepoName;
+        }
+        if (state.destMode === 'update') {
+          state.repoName = state.selectedRepoName;
+          repoNameInput.value = state.selectedRepoName;
+          updateLiveUrl();
+          renderDirectPanel();
+        }
+      }
+
+      async function loadUserRepos(showFeedback) {
+        if (!state.connectedUser) {
+          populateRepoSelect();
+          return;
+        }
+        existingRepoSelect.innerHTML = '<option value="">Loading your repositories…</option>';
+        if (state.authMode === 'preview') {
+          state.userRepos = [
+            { name: 'bridge-app', default_branch: 'main', private: false },
+            { name: 'bush-break-deal-finder', default_branch: 'main', private: false },
+            { name: 'studio-showcase', default_branch: 'main', private: false }
+          ];
+          populateRepoSelect();
+          if (showFeedback) showToast('Loaded sample repositories');
+          return;
+        }
+        try {
+          const repos = await proxyGitHub('/user/repos?sort=updated&per_page=50&affiliation=owner', 'GET');
+          state.userRepos = Array.isArray(repos) ? repos : [];
+          populateRepoSelect();
+          if (showFeedback) showToast(`Loaded ${state.userRepos.length} repositories`);
+        } catch (err) {
+          existingRepoSelect.innerHTML = '<option value="">Could not load repositories. Click Refresh.</option>';
+          if (showFeedback) showToast('Could not load repositories');
+        }
+      }
+
+      function renderWorkspace() {
+        const p = state.project;
+        if (!p) return;
+
+        projectNameDisplay.textContent = p.rootName;
+        stackBadge.textContent = p.stackLabel;
+        openPreviewBtn.classList.toggle('hidden', !p.canPreview);
+
+        const parts = [`${p.activeFiles.length} file${p.activeFiles.length === 1 ? '' : 's'}`, formatBytes(p.totalBytes)];
+        if (p.topFolders.length > 0) {
+          parts.push(p.topFolders.slice(0, 3).join(', ') + (p.topFolders.length > 3 ? '…' : ''));
+        }
+        projectMeta.textContent = parts.join(' · ');
+
+        repoNameInput.value = state.repoName;
+        updateLiveUrl();
+        renderFolderTree(p);
+        renderPreflight(p);
+        renderDirectPanel();
+      }
+
+      function openProject(rootName, fileList, isSample) {
+        const analyzed = analyzeProject(rootName, fileList);
+        state.project = analyzed;
+        state.isSample = Boolean(isSample);
+        state.repoName = slugifyRepo(analyzed.rootName);
+        state.method = 'direct';
+        state.autoFix = true;
+        state.userApiKeys = {};
+        state.destMode = 'new';
+        state.updateScope = 'all';
+        state.selectedFilePaths = new Set(analyzed.activeFiles.map(f => f.path));
+        state.liftNested = Boolean(analyzed.nestedDir);
+        state.enablePages = analyzed.stack !== 'build-app' && !analyzed.hasSecretApis;
+        state.completedSteps = {};
+        state.activeStepIndex = 0;
+        publishProgressCard.classList.add('hidden');
+        publishSuccessCard.classList.add('hidden');
+        publishErrorBox.classList.add('hidden');
+        installAppFixLink.classList.add('hidden');
+        publishProgressBarWrap.classList.remove('hidden');
+        state.treeOpen = false;
+        treeDrawer.classList.remove('is-open');
+        toggleTreeBtn.setAttribute('aria-expanded', 'false');
+        toggleTreeLabel.textContent = 'What’s inside';
+        toggleTreeChevron.style.transform = 'rotate(0deg)';
+
+        // Genie transition from landing to workspace
+        if (state.view === 'landing') {
+          landingView.classList.add('genie-leaving');
+          setTimeout(() => {
+            landingView.classList.add('hidden');
+            landingView.classList.remove('genie-leaving');
+            workspaceView.classList.remove('hidden');
+            workspaceView.classList.add('genie-entering');
+            resetFolderBtn.classList.remove('hidden');
+            state.view = 'workspace';
+            renderWorkspace();
+            setTimeout(() => workspaceView.classList.remove('genie-entering'), 360);
+          }, 210);
+        } else {
+          renderWorkspace();
+        }
+      }
+
+      function resetToLanding() {
+        if (state.view === 'landing') return;
+        workspaceView.classList.add('genie-leaving');
+        setTimeout(() => {
+          workspaceView.classList.add('hidden');
+          workspaceView.classList.remove('genie-leaving');
+          landingView.classList.remove('hidden');
+          landingView.classList.add('genie-entering');
+          resetFolderBtn.classList.add('hidden');
+          state.view = 'landing';
+          state.project = null;
+          folderInput.value = '';
+          setTimeout(() => landingView.classList.remove('genie-entering'), 360);
+        }, 210);
+      }
+
+      // ---------- File & Folder Ingestion ----------
+      function readTextSnippet(file) {
+        return new Promise(resolve => {
+          const lower = file.name.toLowerCase();
+          if (!(/\.(html|htm|js|jsx|ts|tsx|json|css|py)$/.test(lower) || lower === '.env' || lower.startsWith('.env.')) || file.size > 256 * 1024) {
+            resolve('');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+          reader.onerror = () => resolve('');
+          reader.readAsText(file);
+        });
+      }
+
+      async function handleFileList(files) {
+        const arr = Array.from(files || []);
+        if (arr.length === 0) return;
+
+        // Infer root folder name from webkitRelativePath
+        const firstRel = arr[0].webkitRelativePath || arr[0].name;
+        const hasRootSeg = firstRel.includes('/');
+        const rootName = hasRootSeg ? firstRel.split('/')[0] : 'my-website';
+
+        const mapped = await Promise.all(arr.map(async f => {
+          const rel = f.webkitRelativePath || f.name;
+          const trimmed = hasRootSeg ? rel.split('/').slice(1).join('/') : rel;
+          const content = await readTextSnippet(f);
+          return { path: trimmed || f.name, size: f.size || 0, content, fileObj: f };
+        }));
+
+        openProject(rootName, mapped, false);
+      }
+
+      // Recursive directory traversal for drag-and-drop folders
+      function readEntry(entry, prefix) {
+        return new Promise(resolve => {
+          if (entry.isFile) {
+            entry.file(async file => {
+              const content = await readTextSnippet(file);
+              resolve([{ path: prefix ? `${prefix}/${file.name}` : file.name, size: file.size || 0, content, fileObj: file }]);
+            }, () => resolve([]));
+          } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const allEntries = [];
+            const readBatch = () => {
+              reader.readEntries(async batch => {
+                if (batch.length === 0) {
+                  const nested = await Promise.all(
+                    allEntries.map(child => readEntry(child, prefix ? `${prefix}/${entry.name}` : entry.name))
+                  );
+                  resolve(nested.flat());
+                } else {
+                  allEntries.push(...batch);
+                  readBatch();
+                }
+              }, () => resolve([]));
+            };
+            readBatch();
+          } else {
+            resolve([]);
+          }
+        });
+      }
+
+      async function handleDrop(e) {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragover');
+
+        const items = e.dataTransfer && e.dataTransfer.items ? Array.from(e.dataTransfer.items) : [];
+        const entries = items
+          .map(item => (item.webkitGetAsEntry ? item.webkitGetAsEntry() : null))
+          .filter(Boolean);
+
+        if (entries.length > 0) {
+          if (entries.length === 1 && entries[0].isDirectory) {
+            const rootDir = entries[0];
+            const raw = await readEntry(rootDir, '');
+            const stripped = raw.map(f => ({
+              ...f,
+              path: f.path.startsWith(rootDir.name + '/') ? f.path.slice(rootDir.name.length + 1) : f.path
+            }));
+            if (stripped.length > 0) {
+              openProject(rootDir.name, stripped);
+              return;
+            }
+          } else {
+            const all = (await Promise.all(entries.map(en => readEntry(en, '')))).flat();
+            if (all.length > 0) {
+              openProject('my-website', all);
+              return;
+            }
+          }
+        }
+
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleFileList(e.dataTransfer.files);
+        }
+      }
+
+      // ---------- Event Listeners ----------
+      selectFolderBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        folderInput.click();
+      });
+
+      dropzone.addEventListener('click', () => folderInput.click());
+      dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          folderInput.click();
+        }
+      });
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('is-dragover');
+      });
+
+      dropzone.addEventListener('dragleave', (e) => {
+        if (!dropzone.contains(e.relatedTarget)) {
+          dropzone.classList.remove('is-dragover');
+        }
+      });
+
+      dropzone.addEventListener('drop', handleDrop);
+
+      folderInput.addEventListener('change', (e) => {
+        handleFileList(e.target.files);
+      });
+
+      // Sample buttons
+      document.querySelectorAll('[data-sample]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sample = SAMPLES[btn.getAttribute('data-sample')];
+          if (sample) openProject(sample.rootName, sample.files, true);
+        });
+      });
+
+      // Reset buttons
+      resetFolderBtn.addEventListener('click', resetToLanding);
+      brandResetBtn.addEventListener('click', resetToLanding);
+
+
+
+      // Tree drawer genie toggle
+      toggleTreeBtn.addEventListener('click', () => {
+        state.treeOpen = !state.treeOpen;
+        treeDrawer.classList.toggle('is-open', state.treeOpen);
+        toggleTreeBtn.setAttribute('aria-expanded', state.treeOpen ? 'true' : 'false');
+        toggleTreeLabel.textContent = state.treeOpen ? 'Hide files' : 'What’s inside';
+        toggleTreeChevron.style.transform = state.treeOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      });
+
+      // Toggle plain-English view vs raw file list
+      toggleRawTreeBtn.addEventListener('click', () => {
+        if (!state.project) return;
+        state.showRawTree = !state.showRawTree;
+        toggleRawTreeBtn.textContent = state.showRawTree ? 'Simple view' : 'Raw list';
+        renderFolderTree(state.project);
+      });
+
+
+
+      // Live username & repo inputs
+      githubUserInput.addEventListener('input', (e) => {
+        state.githubUser = e.target.value.trim() || 'your-username';
+        try {
+          localStorage.setItem('bridge_github_user', state.githubUser);
+        } catch (_) {}
+        updateLiveUrl();
+        renderDirectPanel();
+      });
+
+      repoNameInput.addEventListener('input', (e) => {
+        state.repoName = e.target.value.trim() || 'my-project';
+        updateLiveUrl();
+        renderDirectPanel();
+      });
+
+      copyLiveUrlBtn.addEventListener('click', () => {
+        copyToClipboard(liveUrlPreview.textContent);
+      });
+
+      // ---------- GitHub App OAuth Session & Direct Publish ----------
+      function renderAuthState() {
+        if (state.connectedUser) {
+          state.lastSignedInUser = state.connectedUser;
+          try { localStorage.setItem('bridge_last_signed_in_user', state.connectedUser); } catch (_) {}
+          signedOutBar.classList.add('hidden');
+          connectedAccountBar.classList.remove('hidden');
+          connectedAccountText.innerHTML = `Signed in as <span class="mono">${escapeHtml(state.connectedUser)}</span>`;
+          connectedAccountSub.textContent = state.authMode === 'preview'
+            ? 'Preview mode · Deploy the included Vercel bundle for live GitHub OAuth'
+            : 'Bridge GitHub App authorized via OAuth';
+          if (state.connectedAvatarUrl) {
+            connectedAvatar.innerHTML = `<img src="${escapeHtml(state.connectedAvatarUrl)}" alt="" class="w-full h-full object-cover">`;
+          } else {
+            connectedAvatar.textContent = state.connectedUser.slice(0, 2).toUpperCase();
+          }
+          headerAuthDot.classList.remove('hidden');
+          headerSignInLabel.textContent = '@' + state.connectedUser;
+          loadUserRepos(false);
+        } else {
+          signedOutBar.classList.remove('hidden');
+          connectedAccountBar.classList.add('hidden');
+          headerAuthDot.classList.add('hidden');
+          headerSignInLabel.textContent = 'Sign in';
+          if (state.lastSignedInUser) {
+            signedOutTitle.textContent = 'Choose a GitHub account';
+            signedOutSubtitle.textContent = `Continue as @${state.lastSignedInUser}, or switch to a different GitHub account.`;
+            githubSignInLabel.textContent = `Continue as @${state.lastSignedInUser}`;
+            switchAccountBtn.classList.remove('hidden');
+          } else {
+            signedOutTitle.textContent = 'Sign in with GitHub';
+            signedOutSubtitle.textContent = 'Sign in once so Bridge can launch or update websites in your GitHub account.';
+            githubSignInLabel.textContent = 'Sign in with GitHub';
+            switchAccountBtn.classList.add('hidden');
+          }
+          state.userRepos = [];
+          populateRepoSelect();
+        }
+      }
+
+      function hasBackendOrigin() {
+        return window.location.protocol === 'https:' || (window.location.protocol === 'http:' && window.location.hostname === 'localhost');
+      }
+
+      async function checkOAuthSession() {
+        if (!hasBackendOrigin()) {
+          state.authMode = 'preview';
+          renderAuthState();
+          return;
+        }
+        try {
+          const resp = await fetch('/api/auth/session', { credentials: 'same-origin' });
+          if (!resp.ok) {
+            state.authMode = 'preview';
+            renderAuthState();
+            return;
+          }
+          const ct = resp.headers.get('content-type') || '';
+          if (!ct.includes('application/json')) {
+            state.authMode = 'preview';
+            renderAuthState();
+            return;
+          }
+          const data = await resp.json();
+          state.authMode = 'live';
+          if (data && data.authenticated && data.user && data.user.login) {
+            state.connectedUser = data.user.login;
+            state.connectedAvatarUrl = data.user.avatar_url || '';
+            state.githubUser = data.user.login;
+            githubUserInput.value = data.user.login;
+            try { localStorage.setItem('bridge_github_user', data.user.login); } catch (_) {}
+            updateLiveUrl();
+          }
+        } catch (_) {
+          state.authMode = 'preview';
+        }
+        renderAuthState();
+      }
+
+      // ---------- Persist dropped folder across OAuth redirect via IndexedDB ----------
+      function openBridgeDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) { reject(new Error('No IDB')); return; }
+          const req = indexedDB.open('bridge_temp_store', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function savePendingProjectForRedirect() {
+        if (!state.project) return;
+        try {
+          const p = state.project;
+          const serializedFiles = p.activeFiles.map(f => ({
+            path: f.path,
+            size: f.size,
+            content: f.content || '',
+            fileObj: f.fileObj || null
+          }));
+          const payload = {
+            rootName: p.rootName,
+            isSample: state.isSample,
+            repoName: state.repoName,
+            destMode: state.destMode,
+            customDomain: state.customDomain,
+            autoFix: state.autoFix,
+            enablePages: state.enablePages,
+            files: serializedFiles,
+            savedAt: Date.now()
+          };
+          const db = await openBridgeDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('drafts', 'readwrite');
+            tx.objectStore('drafts').put(payload, 'pending_project');
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      }
+
+      async function restorePendingProjectIfAny() {
+        try {
+          const db = await openBridgeDB();
+          const payload = await new Promise((resolve, reject) => {
+            const tx = db.transaction('drafts', 'readonly');
+            const getReq = tx.objectStore('drafts').get('pending_project');
+            getReq.onsuccess = () => resolve(getReq.result);
+            getReq.onerror = () => reject(getReq.error);
+          });
+          // Clear it immediately after reading
+          const delTx = db.transaction('drafts', 'readwrite');
+          delTx.objectStore('drafts').delete('pending_project');
+
+          if (!payload || !Array.isArray(payload.files) || payload.files.length === 0) return;
+          // Ignore stale drafts older than 30 minutes
+          if (Date.now() - (payload.savedAt || 0) > 30 * 60 * 1000) return;
+
+          const analyzed = analyzeProject(payload.rootName, payload.files);
+          state.project = analyzed;
+          state.isSample = Boolean(payload.isSample);
+          state.repoName = payload.repoName || slugifyRepo(analyzed.rootName);
+          state.destMode = payload.destMode || 'new';
+          state.customDomain = payload.customDomain || '';
+          state.autoFix = payload.autoFix !== undefined ? payload.autoFix : true;
+          state.enablePages = payload.enablePages !== undefined ? payload.enablePages : (analyzed.stack !== 'build-app' && !analyzed.hasSecretApis);
+          state.selectedFilePaths = new Set(analyzed.activeFiles.map(f => f.path));
+
+          landingView.classList.add('hidden');
+          workspaceView.classList.remove('hidden');
+          resetFolderBtn.classList.remove('hidden');
+          state.view = 'workspace';
+          if (customDomainInput) customDomainInput.value = state.customDomain;
+          renderWorkspace();
+        } catch (_) {}
+      }
+
+      async function handleGitHubSignIn(opts) {
+        if (state.authMode === 'live' && hasBackendOrigin()) {
+          const qs = new URLSearchParams();
+          if (state.rememberDevice) qs.set('remember', '1');
+          if (opts && opts.selectAccount) {
+            qs.set('prompt', 'select_account');
+          } else if (opts && opts.loginHint) {
+            qs.set('login', opts.loginHint);
+          }
+          const loginUrl = '/api/auth/login' + (qs.toString() ? '?' + qs.toString() : '');
+
+          githubSignInLabel.textContent = 'Opening GitHub…';
+          githubSignInBtn.disabled = true;
+          await savePendingProjectForRedirect();
+          window.location.href = loginUrl;
+          return;
+        }
+
+        // Interactive preview sign-in when running outside the deployed Vercel backend
+        githubSignInLabel.textContent = 'Authorizing…';
+        githubSignInBtn.disabled = true;
+        setTimeout(() => {
+          const handle = (opts && opts.newAccount)
+            ? 'studio-team'
+            : (state.lastSignedInUser || ((githubUserInput.value.trim() && githubUserInput.value.trim() !== 'your-username')
+                ? githubUserInput.value.trim()
+                : 'alex-studio'));
+          state.authMode = 'preview';
+          state.connectedUser = handle;
+          state.connectedAvatarUrl = '';
+          state.githubUser = handle;
+          githubUserInput.value = handle;
+          githubSignInLabel.textContent = 'Sign in with GitHub';
+          githubSignInBtn.disabled = false;
+          updateLiveUrl();
+          renderAuthState();
+          showToast(`Signed in as ${handle} (preview)`);
+        }, 420);
+      }
+
+      async function handleSignOut() {
+        if (state.authMode === 'live' && hasBackendOrigin()) {
+          try {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+          } catch (_) {}
+        }
+        state.connectedUser = null;
+        state.connectedAvatarUrl = '';
+        renderAuthState();
+        showToast('Signed out');
+      }
+
+      function fileToBase64(fileObj) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const commaIdx = res.indexOf(',');
+            resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+          };
+          reader.onerror = () => reject(new Error('Could not read file'));
+          reader.readAsDataURL(fileObj);
+        });
+      }
+
+      function textToBase64(text) {
+        const bytes = new TextEncoder().encode(text);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary);
+      }
+
+      function getSampleFallbackContent(file) {
+        if (file.path.endsWith('index.html')) {
+          return '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escapeHtml(state.repoName) + '</title></head>\n<body style="font-family:system-ui,sans-serif;max-width:640px;margin:80px auto;padding:0 24px;"><h1>' + escapeHtml(state.repoName) + '</h1><p>Published via Bridge.</p></body>\n</html>';
+        }
+        if (file.path.endsWith('.json')) return '{\n  "project": "' + state.repoName + '"\n}';
+        if (file.path.endsWith('.css')) return 'body { margin: 0; font-family: system-ui, sans-serif; }';
+        return file.content || ('// ' + file.path);
+      }
+
+      async function proxyGitHub(endpoint, method, body) {
+        const resp = await fetch('/api/github', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint, method, body })
+        });
+        let data = null;
+        try { data = await resp.json(); } catch (_) {}
+        if (!resp.ok) {
+          const msg = (data && data.message) ? data.message : ('GitHub error ' + resp.status);
+          const err = new Error(msg);
+          err.status = resp.status;
+          throw err;
+        }
+        return data;
+      }
+
+      function renderPublishStages(stages) {
+        publishStagesList.innerHTML = stages.map(s => {
+          const dotClass = s.state === 'done' ? 'is-done' : (s.state === 'active' ? 'is-active' : '');
+          const textClass = s.state === 'pending' ? 'text-[#9A9AA0]' : 'text-[#111113]';
+          return `
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="publish-stage-dot ${dotClass}"></span>
+                <span class="${textClass} truncate">${escapeHtml(s.label)}</span>
+              </div>
+              <span class="mono text-[11.5px] text-[#6E6E73] shrink-0">${escapeHtml(s.meta || '')}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function wait(ms) {
+        return new Promise(r => setTimeout(r, ms));
+      }
+
+      function renderSuccessVercelCoach(project, showCoach) {
+        if (!showCoach) {
+          successVercelCoach.classList.add('hidden');
+          return;
+        }
+        const keys = (project.detectedApis || []).filter(a => a.secret);
+        if (keys.length === 0) {
+          vercelEnvStepLi.innerHTML = 'No secret keys needed. Just click <strong>Deploy</strong> and Vercel will give you your live URL in about 20 seconds.';
+          vercelCoachKeysList.innerHTML = '';
+        } else {
+          vercelEnvStepLi.innerHTML = 'Click the <strong>Environment Variables</strong> dropdown. For each item below, paste the copied name into <strong>Key</strong>, grab your real API or secret key via <strong>Get key</strong> and paste it into <strong>Value</strong>, and leave the <strong>Environments</strong> dropdown on its default (<strong>Production and Preview</strong>).';
+          vercelCoachKeysList.innerHTML = keys.map((k, idx) => {
+            const getLink = k.url
+              ? `<a href="${escapeHtml(k.url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] text-[#6E6E73] hover:text-[#0071E3] no-underline shrink-0">Get key ↗</a>`
+              : '';
+            return `
+              <div class="rounded-xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] px-3 py-2.5 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="mono text-[12px] font-medium text-[#111113] break-all">${escapeHtml(k.name)}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${getLink}
+                    <button type="button" data-copy-env-name="${idx}" class="copy-btn">Copy name</button>
+                  </div>
+                </div>
+                <p class="text-[11.5px] text-[#6E6E73] m-0 leading-[1.45]">${escapeHtml(k.hint || 'Get this key from your service provider dashboard and paste it into Vercel.')}</p>
+              </div>
+            `;
+          }).join('');
+
+          vercelCoachKeysList.querySelectorAll('[data-copy-env-name]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const item = keys[Number(btn.getAttribute('data-copy-env-name'))];
+              if (item) copyToClipboard(item.name, btn);
+            });
+          });
+        }
+        successVercelCoach.classList.remove('hidden');
+      }
+
+      function renderSuccessDomainChecklist(owner, domain) {
+        if (!domain || !state.enablePages || state.destMode === 'update') {
+          successDomainChecklist.classList.add('hidden');
+          return;
+        }
+        const isApex = domain.split('.').length === 2;
+        const hostName = isApex ? '@' : domain.split('.')[0];
+        const targetVal = isApex ? '185.199.108.153' : `${owner}.github.io`;
+        const recType = isApex ? 'A' : 'CNAME';
+
+        successDomainIntro.textContent = isApex
+          ? `GitHub is ready for ${domain}. Open DNS settings where you bought this domain (GoDaddy, Namecheap, Cloudflare) and add A records pointing "@" to GitHub's servers (185.199.108.153, .109.153, .110.153, .111.153):`
+          : `GitHub is ready for ${domain}. Open DNS settings where you bought this domain (GoDaddy, Namecheap, Cloudflare) and add this CNAME record:`;
+
+        successDomainRecordBox.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mono text-[12px]">
+            <div><span class="text-[#9A9AA0] block text-[10.5px] font-sans uppercase tracking-[0.04em]">Type</span><span>${recType}</span></div>
+            <div><span class="text-[#9A9AA0] block text-[10.5px] font-sans uppercase tracking-[0.04em]">Name</span><span class="break-all">${escapeHtml(hostName)}</span></div>
+            <div><span class="text-[#9A9AA0] block text-[10.5px] font-sans uppercase tracking-[0.04em]">Points to</span><span class="break-all">${escapeHtml(targetVal)}</span></div>
+          </div>
+          <div class="pt-1">
+            <button id="copyDnsValueBtn" type="button" class="copy-btn">Copy address</button>
+          </div>
+        `;
+        successDomainExplainer.textContent = isApex
+          ? 'What is an A record? It is simply an address pointer that tells your domain provider which GitHub server holds your website.'
+          : 'What is a CNAME? It is simply a forwarding note that tells your domain provider (like GoDaddy) to send visitors to your GitHub website.';
+        successDomainChecklist.classList.remove('hidden');
+
+        const copyBtn = document.getElementById('copyDnsValueBtn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => copyToClipboard(targetVal, copyBtn));
+        }
+      }
+
+      async function runDirectPublish() {
+        if (state.isPublishing || !state.project) return;
+
+        if (!state.connectedUser) {
+          showToast('Sign in with GitHub first');
+          githubSignInBtn.focus();
+          return;
+        }
+
+        const owner = state.connectedUser;
+        const isUpdateMode = state.destMode === 'update';
+        const repo = isUpdateMode
+          ? (state.selectedRepoName || existingRepoSelect.value || slugifyRepo(repoNameInput.value))
+          : slugifyRepo(repoNameInput.value || state.project.rootName);
+        if (!repo) {
+          showToast('Choose a repository to update');
+          return;
+        }
+        const targetBranch = isUpdateMode ? (state.selectedRepoBranch || 'main') : 'main';
+        const commitMsgPrefix = isUpdateMode
+          ? ((updateCommitMsgInput.value || '').trim() || 'Update files via Bridge')
+          : 'Upload';
+
+        state.repoName = repo;
+        repoNameInput.value = repo;
+        updateLiveUrl();
+
+        const p = state.project;
+        const liftPrefix = (p.nestedDir && (state.liftNested || state.autoFix)) ? (p.nestedDir + '/') : '';
+        const sourceFiles = (isUpdateMode && state.updateScope === 'selected')
+          ? p.activeFiles.filter(f => state.selectedFilePaths.has(f.path))
+          : p.activeFiles;
+
+        const filesToUpload = sourceFiles.map(f => {
+          let targetPath = f.path;
+          if (liftPrefix && targetPath.startsWith(liftPrefix)) {
+            targetPath = targetPath.slice(liftPrefix.length);
+          }
+          if (state.autoFix && targetPath.toLowerCase() === 'index.html' && targetPath !== 'index.html') {
+            targetPath = 'index.html';
+          }
+          let transformedText = null;
+          if (state.autoFix && p.hasLeadingSlashPaths && p.stack !== 'build-app' && /\.(html|htm|js|jsx|css)$/i.test(targetPath) && f.content) {
+            transformedText = f.content
+              .replace(/(src|href)=(["'])\/(images|img|assets|data|styles|css|js)/gi, '$1=$2./$3')
+              .replace(/fetch\((["'])\/(data|images|assets)\//gi, 'fetch($1./$2/');
+          }
+          return { ...f, targetPath, transformedText };
+        }).filter(f => f.targetPath && !f.targetPath.endsWith('/'));
+
+        // Auto-add .gitignore and .env.example on new repos (or full updates) when Auto-Fix is on
+        if (!isUpdateMode && state.autoFix && (p.hasEnv || p.hasNodeModules || p.hasDsStore)) {
+          if (!filesToUpload.some(f => f.targetPath === '.gitignore')) {
+            filesToUpload.push({ path: '.gitignore', targetPath: '.gitignore', transformedText: buildGitignore(p) });
+          }
+          if (p.hasEnv && p.detectedApis.length > 0 && !filesToUpload.some(f => f.targetPath === '.env.example')) {
+            const envEx = p.detectedApis.map(a => `${a.name}=your_${a.name.toLowerCase()}_here`).join('\n');
+            filesToUpload.push({ path: '.env.example', targetPath: '.env.example', transformedText: envEx });
+          }
+        }
+
+        const cleanCustomDomain = (state.customDomain || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+        if (!isUpdateMode && state.enablePages && cleanCustomDomain) {
+          if (!filesToUpload.some(f => f.targetPath === 'CNAME')) {
+            filesToUpload.push({ path: 'CNAME', targetPath: 'CNAME', transformedText: cleanCustomDomain + '\n' });
+          }
+        }
+
+        if (filesToUpload.length === 0) {
+          showToast('Select at least one file to upload');
+          return;
+        }
+
+        state.isPublishing = true;
+        publishNowBtn.disabled = true;
+        publishBtnLabel.textContent = isUpdateMode ? 'Updating…' : 'Publishing…';
+        publishSuccessCard.classList.add('hidden');
+        publishErrorBox.classList.add('hidden');
+        installAppFixLink.classList.add('hidden');
+        publishProgressBarWrap.classList.remove('hidden');
+        publishProgressCard.classList.remove('hidden');
+
+        const stages = [
+          { label: isUpdateMode ? `Connect to ${owner}/${repo} (${targetBranch})` : `Create repository ${owner}/${repo}`, state: 'active', meta: 'Working…' },
+          { label: `${isUpdateMode ? 'Update' : 'Upload'} ${filesToUpload.length} file${filesToUpload.length === 1 ? '' : 's'}`, state: 'pending', meta: `0 / ${filesToUpload.length}` },
+          { label: isUpdateMode ? 'Trigger auto-redeploy' : (state.enablePages ? 'Enable GitHub Pages' : 'Finalize repository'), state: 'pending', meta: '' }
+        ];
+
+        const setProgress = (pct, title) => {
+          publishProgressBar.style.width = pct + '%';
+          publishProgressCount.textContent = pct + '%';
+          if (title) publishProgressTitle.textContent = title;
+          renderPublishStages(stages);
+        };
+
+        setProgress(8, 'Creating repository…');
+
+        try {
+          let pagesUrl = `https://${owner}.github.io/${repo}/`;
+
+          if (state.authMode === 'preview') {
+            await wait(350);
+            stages[0].state = 'done';
+            stages[0].meta = 'Simulated';
+            stages[1].state = 'active';
+            setProgress(22, 'Uploading files…');
+
+            for (let i = 0; i < filesToUpload.length; i++) {
+              await wait(110);
+              stages[1].meta = `${i + 1} / ${filesToUpload.length}`;
+              const pct = 22 + Math.round(((i + 1) / filesToUpload.length) * 64);
+              setProgress(pct, `Uploading ${filesToUpload[i].targetPath}`);
+            }
+
+            stages[1].state = 'done';
+            stages[2].state = 'active';
+            stages[2].meta = 'Configuring…';
+            setProgress(92, state.enablePages ? 'Turning on GitHub Pages…' : 'Finishing up…');
+            await wait(320);
+            stages[2].state = 'done';
+            stages[2].meta = state.enablePages ? 'Ready' : 'Done';
+            setProgress(100, 'Preview complete');
+
+            const repoUrl = `https://github.com/${owner}/${repo}`;
+            const hasDeterministicUrl = Boolean(state.enablePages);
+            const liveSiteUrl = cleanCustomDomain ? `https://${cleanCustomDomain}` : pagesUrl;
+            const showVercel = !isUpdateMode && (!state.enablePages || p.hasSecretApis || p.stack === 'build-app');
+
+            successRepoLink.href = repoUrl;
+            successRepoLink.classList.remove('hidden');
+            successVercelLink.href = `https://vercel.com/new/import?s=${encodeURIComponent(repoUrl)}`;
+            successVercelLink.querySelector('span').textContent = 'Deploy on Vercel';
+            successVercelLink.classList.toggle('hidden', !showVercel);
+
+            if (isUpdateMode) {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.querySelector('span').textContent = 'Open live site';
+              successLiveLink.classList.toggle('hidden', !hasDeterministicUrl);
+              copySuccessUrlBtn.classList.toggle('hidden', !hasDeterministicUrl);
+              publishSuccessSubtitle.textContent = `Preview complete. Updated ${filesToUpload.length} file${filesToUpload.length === 1 ? '' : 's'} in ${owner}/${repo}. Your existing live site and settings stay intact.`;
+            } else if (showVercel) {
+              successLiveLink.classList.add('hidden');
+              copySuccessUrlBtn.classList.add('hidden');
+              publishSuccessSubtitle.textContent = `Preview complete. Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Click Deploy on Vercel below to get your unique live URL.`;
+            } else {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.querySelector('span').textContent = 'Open live site';
+              successLiveLink.classList.remove('hidden');
+              copySuccessUrlBtn.classList.remove('hidden');
+              publishSuccessSubtitle.textContent = `Preview complete for ${filesToUpload.length} files${state.autoFix && p.autoFixes.length ? ` (${p.autoFixes.length} auto-fixes applied)` : ''}.`;
+            }
+            renderSuccessVercelCoach(p, showVercel);
+          } else {
+            // Live OAuth backend flow via /api/github
+            let repoCreated = false;
+            if (isUpdateMode) {
+              await proxyGitHub(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, 'GET');
+            } else {
+              try {
+                await proxyGitHub('/user/repos', 'POST', {
+                  name: repo,
+                  private: false,
+                  auto_init: false,
+                  description: 'Published with Bridge'
+                });
+                repoCreated = true;
+              } catch (err) {
+                if (err.status === 422) {
+                  await proxyGitHub(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, 'GET');
+                } else {
+                  throw err;
+                }
+              }
+            }
+
+            stages[0].state = 'done';
+            stages[0].meta = repoCreated ? 'Created' : 'Connected';
+            stages[1].state = 'active';
+            setProgress(18, isUpdateMode ? 'Updating files…' : 'Uploading files…');
+
+            for (let i = 0; i < filesToUpload.length; i++) {
+              const item = filesToUpload[i];
+              const encodedPath = item.targetPath.split('/').map(encodeURIComponent).join('/');
+              const b64 = item.transformedText !== null && item.transformedText !== undefined
+                ? textToBase64(item.transformedText)
+                : (item.fileObj
+                    ? await fileToBase64(item.fileObj)
+                    : textToBase64(getSampleFallbackContent(item)));
+
+              let existingSha = null;
+              if (!repoCreated) {
+                try {
+                  const existing = await proxyGitHub(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(targetBranch)}`, 'GET');
+                  if (existing && existing.sha) existingSha = existing.sha;
+                } catch (_) {}
+              }
+
+              const payload = {
+                message: isUpdateMode ? `${commitMsgPrefix} (${item.targetPath})` : `Upload ${item.targetPath}`,
+                content: b64,
+                branch: targetBranch
+              };
+              if (existingSha) payload.sha = existingSha;
+
+              await proxyGitHub(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`, 'PUT', payload);
+
+              stages[1].meta = `${i + 1} / ${filesToUpload.length}`;
+              const pct = 18 + Math.round(((i + 1) / filesToUpload.length) * 68);
+              setProgress(pct, `Uploading ${item.targetPath}`);
+            }
+
+            stages[1].state = 'done';
+            stages[2].state = 'active';
+            stages[2].meta = 'Configuring…';
+            setProgress(90, state.enablePages ? 'Turning on GitHub Pages…' : 'Finishing up…');
+
+            if (!isUpdateMode && state.enablePages) {
+              try {
+                const pagesResp = await proxyGitHub(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pages`, 'POST', {
+                  source: { branch: 'main', path: '/' }
+                });
+                if (pagesResp && pagesResp.html_url) pagesUrl = pagesResp.html_url;
+                stages[2].meta = 'Enabled';
+              } catch (err) {
+                stages[2].meta = err.status === 409 ? 'Already live' : 'Enable in Settings';
+              }
+            } else {
+              stages[2].meta = 'Done';
+            }
+
+            stages[2].state = 'done';
+            setProgress(100, 'Published');
+
+            const repoUrl = `https://github.com/${owner}/${repo}`;
+            const hasDeterministicUrl = Boolean(state.enablePages);
+            const liveSiteUrl = cleanCustomDomain ? `https://${cleanCustomDomain}` : pagesUrl;
+            const showVercel = !isUpdateMode && (!state.enablePages || p.hasSecretApis || p.stack === 'build-app');
+
+            successRepoLink.href = repoUrl;
+            successRepoLink.classList.remove('hidden');
+            successVercelLink.href = `https://vercel.com/new/import?s=${encodeURIComponent(repoUrl)}`;
+            successVercelLink.querySelector('span').textContent = 'Deploy on Vercel';
+            successVercelLink.classList.toggle('hidden', !showVercel);
+
+            if (isUpdateMode) {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.querySelector('span').textContent = 'Open live site';
+              successLiveLink.classList.toggle('hidden', !hasDeterministicUrl);
+              copySuccessUrlBtn.classList.toggle('hidden', !hasDeterministicUrl);
+              publishSuccessSubtitle.textContent = `Updated ${filesToUpload.length} file${filesToUpload.length === 1 ? '' : 's'} in ${owner}/${repo}. Your live site will refresh automatically in about 20 seconds with all existing settings intact.`;
+            } else if (showVercel) {
+              successLiveLink.classList.add('hidden');
+              copySuccessUrlBtn.classList.add('hidden');
+              publishSuccessSubtitle.textContent = `Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Click Deploy on Vercel below and Vercel will assign your unique live URL.`;
+            } else {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.querySelector('span').textContent = 'Open live site';
+              successLiveLink.classList.remove('hidden');
+              copySuccessUrlBtn.classList.remove('hidden');
+              publishSuccessSubtitle.textContent = `Uploaded ${filesToUpload.length} files to ${owner}/${repo}. GitHub Pages is building now and usually goes live in 30 to 60 seconds.`;
+            }
+            renderSuccessVercelCoach(p, showVercel);
+          }
+
+          renderSuccessDomainChecklist(owner, cleanCustomDomain);
+          publishSuccessCard.classList.remove('hidden');
+          publishSuccessCard.classList.add('genie-entering');
+          setTimeout(() => publishSuccessCard.classList.remove('genie-entering'), 540);
+          showToast(state.authMode === 'preview' ? 'Preview complete' : 'Published to GitHub');
+        } catch (err) {
+          // Stop any active "Working…" indicator and collapse the progress bar cleanly
+          stages.forEach(s => {
+            if (s.state === 'active') {
+              s.state = 'pending';
+              s.meta = 'Stopped';
+            }
+          });
+          renderPublishStages(stages);
+          publishProgressBarWrap.classList.add('hidden');
+          publishProgressCount.textContent = '';
+          publishProgressTitle.textContent = 'Could not finish publishing';
+
+          const isPermissionErr = err.status === 403 || /resource not accessible by integration/i.test(err.message || '');
+          if (isPermissionErr) {
+            publishErrorMsg.textContent = `One-time GitHub setup needed for @${owner}: click below to grant Bridge access to your repositories (choose "All repositories"), then click Launch again.`;
+            installAppFixLink.classList.remove('hidden');
+          } else {
+            publishErrorMsg.textContent = `Could not finish publishing: ${err.message}.`;
+            installAppFixLink.classList.add('hidden');
+          }
+          publishErrorBox.classList.remove('hidden');
+          showToast(isPermissionErr ? 'One-time GitHub permission needed' : 'Publish failed');
+        } finally {
+          state.isPublishing = false;
+          publishNowBtn.disabled = false;
+          publishBtnLabel.textContent = 'Launch new website';
+        }
+      }
+
+      githubSignInBtn.addEventListener('click', () => {
+        handleGitHubSignIn(state.lastSignedInUser ? { loginHint: state.lastSignedInUser } : {});
+      });
+
+      switchAccountBtn.addEventListener('click', () => {
+        handleGitHubSignIn({ selectAccount: true, newAccount: true });
+      });
+      signOutBtn.addEventListener('click', handleSignOut);
+
+      function closeHeaderPopover() {
+        headerSignOutPopover.classList.remove('is-open');
+        headerSignInBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      headerSignInBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.connectedUser) {
+          headerPopoverSub.innerHTML = `Signed in as <span class="mono">@${escapeHtml(state.connectedUser)}</span>`;
+          const isOpen = headerSignOutPopover.classList.toggle('is-open');
+          headerSignInBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        } else {
+          handleGitHubSignIn();
+        }
+      });
+
+      confirmHeaderSignOutBtn.addEventListener('click', () => {
+        closeHeaderPopover();
+        handleSignOut();
+      });
+
+      cancelHeaderSignOutBtn.addEventListener('click', closeHeaderPopover);
+
+      document.addEventListener('click', (e) => {
+        if (!headerAuthWrap.contains(e.target)) closeHeaderPopover();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeHeaderPopover();
+      });
+
+      window.addEventListener('message', (event) => {
+        if (event.origin === window.location.origin && event.data && event.data.source === 'bridge-oauth' && event.data.ok) {
+          githubSignInLabel.textContent = 'Sign in with GitHub';
+          githubSignInBtn.disabled = false;
+          checkOAuthSession();
+          showToast('Signed in with GitHub');
+        }
+      });
+
+      window.addEventListener('pageshow', () => {
+        githubSignInLabel.textContent = 'Sign in with GitHub';
+        githubSignInBtn.disabled = false;
+      });
+
+      destNewBtn.addEventListener('click', () => {
+        state.destMode = 'new';
+        if (state.project) {
+          state.repoName = slugifyRepo(state.project.rootName);
+          repoNameInput.value = state.repoName;
+          updateLiveUrl();
+        }
+        updateLiveUrl();
+        if (state.project) renderPreflight(state.project);
+        renderDirectPanel();
+      });
+
+      destUpdateBtn.addEventListener('click', () => {
+        state.destMode = 'update';
+        if (state.connectedUser && state.userRepos.length === 0) {
+          loadUserRepos(false);
+        } else {
+          populateRepoSelect();
+        }
+        updateLiveUrl();
+        if (state.project) renderPreflight(state.project);
+        renderDirectPanel();
+      });
+
+      existingRepoSelect.addEventListener('change', () => {
+        const picked = existingRepoSelect.value;
+        const found = state.userRepos.find(r => r.name === picked);
+        state.selectedRepoName = picked;
+        state.selectedRepoBranch = (found && found.default_branch) ? found.default_branch : 'main';
+        if (picked) {
+          state.repoName = picked;
+          repoNameInput.value = picked;
+          updateLiveUrl();
+        }
+        renderDirectPanel();
+      });
+
+      refreshReposBtn.addEventListener('click', () => loadUserRepos(true));
+
+      scopeAllRadio.addEventListener('change', () => {
+        state.updateScope = 'all';
+        renderDirectPanel();
+      });
+
+      scopeSelectedRadio.addEventListener('change', () => {
+        state.updateScope = 'selected';
+        renderDirectPanel();
+      });
+
+      selectAllFilesBtn.addEventListener('click', () => {
+        if (!state.project) return;
+        state.selectedFilePaths = new Set(state.project.activeFiles.map(f => f.path));
+        renderDirectPanel();
+      });
+
+      clearAllFilesBtn.addEventListener('click', () => {
+        state.selectedFilePaths = new Set();
+        renderDirectPanel();
+      });
+
+
+
+
+
+
+
+      hostGithubBtn.addEventListener('click', () => {
+        state.enablePages = true;
+        updateLiveUrl();
+        renderDirectPanel();
+      });
+
+      hostVercelBtn.addEventListener('click', () => {
+        state.enablePages = false;
+        updateLiveUrl();
+        renderDirectPanel();
+      });
+
+      rememberDeviceCheck.addEventListener('change', () => {
+        state.rememberDevice = rememberDeviceCheck.checked;
+      });
+
+      customDomainInput.addEventListener('input', (e) => {
+        const val = e.target.value.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+        state.customDomain = val;
+        updateLiveUrl();
+        if (val) {
+          const user = (state.githubUser || 'your-username').trim();
+          const isApex = val.split('.').length === 2;
+          customDomainHint.textContent = isApex
+            ? `Bridge will link "${val}" on GitHub's side. After launching, log into where you bought this domain and point its A records to GitHub Pages (185.199.108.153 – 185.199.111.153).`
+            : `Bridge will link "${val}" on GitHub's side. After launching, log into where you bought this domain and add a CNAME record (a simple forwarding note) pointing "${val.split('.')[0]}" → "${user}.github.io".`;
+          customDomainHint.classList.remove('hidden');
+        } else {
+          customDomainHint.innerHTML = 'Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, or Cloudflare). Bridge sets up GitHub\'s side, then you point your domain to it.';
+        }
+      });
+
+      publishNowBtn.addEventListener('click', runDirectPublish);
+
+      copySuccessUrlBtn.addEventListener('click', () => {
+        copyToClipboard(successLiveLink.href, copySuccessUrlBtn);
+      });
+
+      // ---------- Local Self-Host Live Preview Engine ----------
+      let previewErrors = [];
+      let previewOpen = false;
+
+      window.addEventListener('message', (event) => {
+        if (!previewOpen || !event.data || event.data.source !== 'bridge-preview') return;
+        if (event.data.type === 'error') {
+          previewErrors.push(event.data.message);
+          previewHealthBadge.textContent = `${previewErrors.length} runtime error${previewErrors.length > 1 ? 's' : ''}`;
+          previewErrorsText.textContent = previewErrors[0];
+          previewErrorsBar.classList.remove('hidden');
+        } else if (event.data.type === 'ready' && previewErrors.length === 0) {
+          previewHealthBadge.textContent = 'Running cleanly · 0 errors';
+        }
+      });
+
+      function readFileAsText(fileObj) {
+        return new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(typeof r.result === 'string' ? r.result : '');
+          r.onerror = () => resolve('');
+          r.readAsText(fileObj);
+        });
+      }
+
+      function readFileAsDataUrl(fileObj) {
+        return new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(typeof r.result === 'string' ? r.result : '');
+          r.onerror = () => resolve('');
+          r.readAsDataURL(fileObj);
+        });
+      }
+
+      function normalizePreviewPath(raw) {
+        return String(raw || '')
+          .replace(/^\.?\//, '')
+          .replace(/^\/+/, '')
+          .split('?')[0]
+          .split('#')[0];
+      }
+
+      function buildPlaceholderImageDataUrl(label) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="320" viewBox="0 0 600 320"><rect width="600" height="320" rx="16" fill="#F4F4F6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#6E6E73" font-family="Inter,system-ui,sans-serif" font-size="16">${escapeHtml(label)}</text></svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      async function openLocalPreview() {
+        if (!state.project) return;
+        const p = state.project;
+        previewErrors = [];
+        previewOpen = true;
+        previewErrorsBar.classList.add('hidden');
+        previewHealthBadge.textContent = 'Starting local preview…';
+
+        const liftPrefix = (p.nestedDir && (state.liftNested || state.autoFix)) ? (p.nestedDir + '/') : '';
+        const repo = slugifyRepo(repoNameInput.value || p.rootName);
+        previewModalTitle.textContent = `preview://${repo}/index.html`;
+        previewFooterNote.textContent = p.frameworkHint === 'Vercel'
+          ? 'Frontend preview running locally. Backend /api/ routes activate once deployed on Vercel.'
+          : (state.autoFix && p.autoFixes.length
+              ? `Self-hosted locally with ${p.autoFixes.length} Auto-Fix repair${p.autoFixes.length > 1 ? 's' : ''} applied.`
+              : 'Running locally in your browser with your CSS, JS, images, and data/ files connected.');
+
+        // Build virtual filesystem map (relative to index.html's folder so data/ and images/ always resolve)
+        const textMap = {};
+        const binaryMap = {};
+        let htmlEntry = null;
+
+        // First find where index.html lives so every sibling folder (data/, images/) resolves cleanly
+        let indexBaseDir = '';
+        for (const f of p.activeFiles) {
+          let rel = f.path;
+          if (liftPrefix && rel.startsWith(liftPrefix)) rel = rel.slice(liftPrefix.length);
+          const norm = normalizePreviewPath(rel);
+          if (norm.toLowerCase() === 'index.html') {
+            indexBaseDir = '';
+            break;
+          }
+          if (norm.toLowerCase().endsWith('/index.html') && !indexBaseDir) {
+            indexBaseDir = norm.slice(0, norm.lastIndexOf('/') + 1);
+          }
+        }
+
+        for (const f of p.activeFiles) {
+          let rel = f.path;
+          if (liftPrefix && rel.startsWith(liftPrefix)) rel = rel.slice(liftPrefix.length);
+          let norm = normalizePreviewPath(rel);
+          if (indexBaseDir && norm.startsWith(indexBaseDir)) {
+            norm = norm.slice(indexBaseDir.length);
+          }
+          const lower = norm.toLowerCase();
+
+          if (/\.(png|jpe?g|gif|webp|svg|ico|bmp|avif)$/i.test(lower)) {
+            const dataUrl = f.fileObj ? await readFileAsDataUrl(f.fileObj) : buildPlaceholderImageDataUrl(norm);
+            binaryMap[norm] = dataUrl;
+            binaryMap[lower] = dataUrl;
+          } else {
+            let txt = f.fileObj ? await readFileAsText(f.fileObj) : (f.content || '');
+            if (state.autoFix && p.hasLeadingSlashPaths && p.stack !== 'build-app' && /\.(html|htm|js|jsx|css)$/i.test(lower)) {
+              txt = txt
+                .replace(/(src|href)=(["'])\/(images|img|assets|data|styles|css|js)/gi, '$1=$2./$3')
+                .replace(/fetch\((["'])\/(data|images|assets)\//gi, 'fetch($1./$2/');
+            }
+            textMap[norm] = txt;
+            textMap[lower] = txt;
+            if (lower === 'index.html' || (!htmlEntry && lower.endsWith('/index.html'))) {
+              htmlEntry = { path: norm, content: txt };
+            }
+          }
+        }
+
+        let htmlDoc = '';
+        if (p.hasPackageJson) {
+          const pkgJson = textMap['package.json'] || '';
+          htmlDoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;background:#fbfbfd;color:#111113;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}.card{max-width:480px;background:#fff;border:1px solid rgba(17,17,19,.08);border-radius:20px;padding:28px}h2{margin:0 0 8px;font-size:19px;letter-spacing:-.02em}p{margin:0 0 14px;font-size:14px;color:#6e6e73;line-height:1.55}pre{margin:0;padding:12px;border-radius:12px;background:#f4f4f6;font-size:12px;overflow:auto}</style></head><body><div class="card"><h2>${escapeHtml(p.frameworkHint || 'Node')} app requires a build step</h2><p>Static HTML/CSS/JS folders run directly in Bridge's instant preview. For ${escapeHtml(p.frameworkHint || 'Node')} projects, push to GitHub and Vercel will run <code>npm run build</code> to give you a live preview URL automatically.</p>${pkgJson ? `<pre>${escapeHtml(pkgJson.slice(0, 400))}</pre>` : ''}</div></body></html>`;
+          previewHealthBadge.textContent = 'Build step required';
+        } else if (!htmlEntry) {
+          htmlDoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;background:#fbfbfd;color:#111113;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}.card{max-width:440px;background:#fff;border:1px solid rgba(17,17,19,.08);border-radius:20px;padding:28px;text-align:center}h2{margin:0 0 8px;font-size:18px}p{margin:0;font-size:14px;color:#6e6e73;line-height:1.55}</style></head><body><div class="card"><h2>No index.html found</h2><p>Add an <code>index.html</code> file at the root of your folder so Bridge can preview and publish your webpage.</p></div></body></html>`;
+          previewHealthBadge.textContent = 'Missing index.html';
+        } else {
+          htmlDoc = htmlEntry.content || `<!DOCTYPE html><html><body style="font-family:system-ui;padding:48px;"><h1>${escapeHtml(repo)}</h1><p>Empty index.html</p></body></html>`;
+
+          // Inline <link rel="stylesheet" href="...">
+          htmlDoc = htmlDoc.replace(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi, (match, href) => {
+            if (/^https?:\/\//i.test(href)) return match;
+            const key = normalizePreviewPath(href);
+            const cssText = textMap[key] !== undefined ? textMap[key] : textMap[key.toLowerCase()];
+            if (cssText === undefined) return match;
+            const rewrittenCss = cssText.replace(/url\(["']?([^"')]+)["']?\)/gi, (um, assetPath) => {
+              const ak = normalizePreviewPath(assetPath);
+              const b = binaryMap[ak] || binaryMap[ak.toLowerCase()];
+              return b ? `url("${b}")` : um;
+            });
+            return `<style>${rewrittenCss}</style>`;
+          });
+
+          // Inline static <img src="...">
+          htmlDoc = htmlDoc.replace(/(<img[^>]*src=["'])([^"']+)(["'])/gi, (match, pre, imgSrc, post) => {
+            if (/^(https?:|data:)/i.test(imgSrc)) return match;
+            const ik = normalizePreviewPath(imgSrc);
+            const b = binaryMap[ik] || binaryMap[ik.toLowerCase()];
+            return b ? pre + b + post : match;
+          });
+
+          // Inline local <script src="...">
+          htmlDoc = htmlDoc.replace(/<script([^>]*)src=["']([^"']+)["']([^>]*)><\/script>/gi, (match, a, jsSrc, b) => {
+            if (/^https?:\/\//i.test(jsSrc)) return match;
+            const jk = normalizePreviewPath(jsSrc);
+            const jsText = textMap[jk] !== undefined ? textMap[jk] : textMap[jk.toLowerCase()];
+            if (jsText === undefined) return match;
+            return `<script>${jsText.replace(/<\/script>/gi, '<\\/script>')}<\/script>`;
+          });
+
+          // Inject bulletproof Virtual fetch() + XMLHttpRequest + URL + dynamic <img> bridge (real syntax-checked function!)
+          function __bridgePreviewBootstrap(VFS, BIN) {
+            var FAKE_ORIGIN = 'https://bridge.preview/';
+
+            function normPath(raw) {
+              var s = String(raw || '').trim();
+              if (s.indexOf(FAKE_ORIGIN) === 0) s = s.slice(FAKE_ORIGIN.length);
+              if (/^(https?:|data:|blob:)/i.test(s)) return null;
+              try { s = decodeURIComponent(s); } catch (_) {}
+              s = s.split('?')[0].split('#')[0];
+              while (s.indexOf('./') === 0) s = s.slice(2);
+              while (s.indexOf('/') === 0) s = s.slice(1);
+              return s || null;
+            }
+
+            function lookupText(raw) {
+              var k = normPath(raw);
+              if (!k) return null;
+              if (Object.prototype.hasOwnProperty.call(VFS, k)) return { key: k, body: VFS[k] };
+              var kl = k.toLowerCase();
+              if (Object.prototype.hasOwnProperty.call(VFS, kl)) return { key: kl, body: VFS[kl] };
+              var keys = Object.keys(VFS);
+              for (var i = 0; i < keys.length; i++) {
+                if (keys[i].toLowerCase().endsWith('/' + kl)) return { key: keys[i], body: VFS[keys[i]] };
+              }
+              return null;
+            }
+
+            function lookupBin(raw) {
+              var k = normPath(raw);
+              if (!k) return null;
+              if (Object.prototype.hasOwnProperty.call(BIN, k)) return BIN[k];
+              var kl = k.toLowerCase();
+              if (Object.prototype.hasOwnProperty.call(BIN, kl)) return BIN[kl];
+              var keys = Object.keys(BIN);
+              for (var i = 0; i < keys.length; i++) {
+                if (keys[i].toLowerCase().endsWith('/' + kl)) return BIN[keys[i]];
+              }
+              return null;
+            }
+
+            function mimeFor(k) {
+              var l = k.toLowerCase();
+              if (l.endsWith('.json')) return 'application/json; charset=utf-8';
+              if (l.endsWith('.csv')) return 'text/csv; charset=utf-8';
+              if (l.endsWith('.html') || l.endsWith('.htm')) return 'text/html; charset=utf-8';
+              if (l.endsWith('.css')) return 'text/css; charset=utf-8';
+              if (l.endsWith('.js')) return 'application/javascript; charset=utf-8';
+              return 'text/plain; charset=utf-8';
+            }
+
+            // Safely handle new URL('data/deals.json', window.location.href) inside about:srcdoc
+            var OrigURL = window.URL;
+            if (OrigURL) {
+              var PatchedURL = function (input, base) {
+                if (base !== undefined && (String(base) === 'about:srcdoc' || String(base) === 'null' || String(base) === 'about:blank')) {
+                  return new OrigURL(input, FAKE_ORIGIN);
+                }
+                return arguments.length > 1 ? new OrigURL(input, base) : new OrigURL(input);
+              };
+              PatchedURL.prototype = OrigURL.prototype;
+              PatchedURL.createObjectURL = OrigURL.createObjectURL ? OrigURL.createObjectURL.bind(OrigURL) : undefined;
+              PatchedURL.revokeObjectURL = OrigURL.revokeObjectURL ? OrigURL.revokeObjectURL.bind(OrigURL) : undefined;
+              try { window.URL = PatchedURL; } catch (_) {}
+            }
+
+            var origFetch = window.fetch;
+            window.fetch = function (input, init) {
+              var url = typeof input === 'string'
+                ? input
+                : (input && typeof input.url === 'string' ? input.url : String(input || ''));
+              var hit = lookupText(url);
+              if (hit) {
+                return Promise.resolve(new Response(hit.body, {
+                  status: 200,
+                  statusText: 'OK',
+                  headers: { 'Content-Type': mimeFor(hit.key) }
+                }));
+              }
+              var binHit = lookupBin(url);
+              if (binHit && origFetch) {
+                return origFetch(binHit);
+              }
+              if (normPath(url) !== null) {
+                return Promise.resolve(new Response('', { status: 404, statusText: 'Not Found' }));
+              }
+              return origFetch ? origFetch(input, init) : Promise.reject(new Error('Missing file: ' + url));
+            };
+
+            var OrigXHR = window.XMLHttpRequest;
+            if (OrigXHR) {
+              var origOpen = OrigXHR.prototype.open;
+              var origSend = OrigXHR.prototype.send;
+              OrigXHR.prototype.open = function (method, url) {
+                this.__bridgeUrl = url;
+                return origOpen.apply(this, arguments);
+              };
+              OrigXHR.prototype.send = function () {
+                var hit = lookupText(this.__bridgeUrl);
+                if (hit) {
+                  var self = this;
+                  setTimeout(function () {
+                    Object.defineProperty(self, 'readyState', { configurable: true, value: 4 });
+                    Object.defineProperty(self, 'status', { configurable: true, value: 200 });
+                    Object.defineProperty(self, 'responseText', { configurable: true, value: hit.body });
+                    Object.defineProperty(self, 'response', { configurable: true, value: hit.body });
+                    if (typeof self.onreadystatechange === 'function') self.onreadystatechange();
+                    if (typeof self.onload === 'function') self.onload();
+                  }, 0);
+                  return;
+                }
+                return origSend.apply(this, arguments);
+              };
+            }
+
+            function rewriteImgs(root) {
+              if (!root || !root.querySelectorAll) return;
+              var imgs = root.querySelectorAll('img[src]');
+              for (var i = 0; i < imgs.length; i++) {
+                var s = imgs[i].getAttribute('src');
+                var b = lookupBin(s);
+                if (b && s !== b) imgs[i].setAttribute('src', b);
+              }
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+              rewriteImgs(document);
+              if (window.MutationObserver && document.body) {
+                new MutationObserver(function () { rewriteImgs(document); })
+                  .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+              }
+            });
+
+            window.addEventListener('error', function (e) {
+              parent.postMessage({ source: 'bridge-preview', type: 'error', message: e.message || 'Script error' }, '*');
+            });
+            window.addEventListener('unhandledrejection', function (e) {
+              parent.postMessage({ source: 'bridge-preview', type: 'error', message: String(e.reason || 'Promise error') }, '*');
+            });
+            window.addEventListener('load', function () {
+              rewriteImgs(document);
+              parent.postMessage({ source: 'bridge-preview', type: 'ready' }, '*');
+            });
+          }
+
+          const safeVfsJson = JSON.stringify(textMap).replace(/<\//g, '<\\/');
+          const safeBinJson = JSON.stringify(binaryMap).replace(/<\//g, '<\\/');
+          const safeBootstrap = __bridgePreviewBootstrap.toString().replace(/<\//g, '<\\/');
+          const runtimeHook = '<script>(' + safeBootstrap + ')(' + safeVfsJson + ',' + safeBinJson + ');<\/script>';
+
+          // Inject right at the very start of <head> (or document) BEFORE any script runs
+          if (/<head[^>]*>/i.test(htmlDoc)) {
+            htmlDoc = htmlDoc.replace(/<head[^>]*>/i, (m) => m + runtimeHook);
+          } else if (/<html[^>]*>/i.test(htmlDoc)) {
+            htmlDoc = htmlDoc.replace(/<html[^>]*>/i, (m) => m + '<head>' + runtimeHook + '</head>');
+          } else {
+            htmlDoc = runtimeHook + htmlDoc;
+          }
+        }
+
+        livePreviewFrame.srcdoc = htmlDoc;
+        previewModal.classList.add('is-open');
+        previewModal.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeLocalPreview() {
+        previewOpen = false;
+        previewModal.classList.remove('is-open');
+        previewModal.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+          if (!previewOpen) livePreviewFrame.srcdoc = '';
+        }, 320);
+      }
+
+      openPreviewBtn.addEventListener('click', openLocalPreview);
+      closePreviewBtn.addEventListener('click', closeLocalPreview);
+      previewLooksGoodBtn.addEventListener('click', () => {
+        closeLocalPreview();
+        showToast('Preview verified. Ready to publish.');
+      });
+
+      previewModal.addEventListener('click', (e) => {
+        if (e.target === previewModal) closeLocalPreview();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && previewOpen) closeLocalPreview();
+      });
+
+      vpDesktopBtn.addEventListener('click', () => {
+        vpDesktopBtn.setAttribute('aria-pressed', 'true');
+        vpMobileBtn.setAttribute('aria-pressed', 'false');
+        previewViewport.style.width = '100%';
+      });
+
+      vpMobileBtn.addEventListener('click', () => {
+        vpMobileBtn.setAttribute('aria-pressed', 'true');
+        vpDesktopBtn.setAttribute('aria-pressed', 'false');
+        previewViewport.style.width = '390px';
+      });
+
+      // Restore any folder held across GitHub sign-in redirect, and check OAuth session
+      restorePendingProjectIfAny().then(() => checkOAuthSession());
+    })();
+  </script>
+</body>
+</html>
