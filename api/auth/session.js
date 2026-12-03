@@ -1,16 +1,17 @@
-function parseCookies(header) {
-  const out = {};
-  (header || '').split(';').forEach(part => {
+function parseCookies(header = '') {
+  return header.split(';').reduce((acc, part) => {
     const idx = part.indexOf('=');
-    if (idx > 0) {
-      out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+    if (idx > -1) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      acc[k] = decodeURIComponent(v);
     }
-  });
-  return out;
+    return acc;
+  }, {});
 }
 
 export default async function handler(req, res) {
-  const cookies = parseCookies(req.headers.cookie);
+  const cookies = parseCookies(req.headers.cookie || '');
   const token = cookies.bridge_gh_token;
 
   if (!token) {
@@ -18,25 +19,25 @@ export default async function handler(req, res) {
   }
 
   try {
-    const ghResp = await fetch('https://api.github.com/user', {
+    const userRes = await fetch('https://api.github.com/user', {
       headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28'
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'Bridge-App'
       }
     });
 
-    if (!ghResp.ok) {
+    if (!userRes.ok) {
       return res.status(200).json({ authenticated: false });
     }
 
-    const user = await ghResp.json();
+    const user = await userRes.json();
     return res.status(200).json({
       authenticated: true,
       user: {
         login: user.login,
-        name: user.name || user.login,
-        avatar_url: user.avatar_url || ''
+        name: user.name,
+        avatar_url: user.avatar_url
       }
     });
   } catch (_) {
