@@ -634,12 +634,13 @@
       <!-- VIEW 1: Empty / Drop Folder State -->
       <section id="landingView" class="py-10 sm:py-16">
         <div class="max-w-xl mb-10">
+          <p class="text-[12.5px] font-medium tracking-[0.02em] text-[#0071E3] mb-3">The simplest way to launch a website with GitHub.</p>
           <h1 class="text-[34px] sm:text-[44px] font-medium tracking-[-0.035em] leading-[1.08] text-[#111113] mb-4">
-            Drop your codebase.<br>
-            <span class="text-[#6E6E73]">Get it live on GitHub.</span>
+            Drop your folder.<br>
+            <span class="text-[#6E6E73]">Launch it live in seconds.</span>
           </h1>
           <p class="text-[15px] sm:text-[16px] text-[#6E6E73] leading-[1.6] max-w-lg">
-            Add any project folder—complete with your <span class="mono text-[13px] text-[#111113]">data/</span>, <span class="mono text-[13px] text-[#111113]">images/</span>, and code—preview it locally, and launch it live in one click.
+            Add any project folder—complete with your <span class="mono text-[13px] text-[#111113]">data/</span>, <span class="mono text-[13px] text-[#111113]">images/</span>, and code—preview it right on your phone or laptop, and publish straight to GitHub.
           </p>
         </div>
 
@@ -780,12 +781,12 @@
         <!-- Direct Publish Panel -->
         <div id="directPublishPanel" class="space-y-4">
           <div class="liquid-glass rounded-[22px] p-5 sm:p-6">
-            <!-- Step 1: Sign in with GitHub (with Switch Account support) -->
+            <!-- Step 1: Sign in with GitHub (with Trust Note, 30-Day Remember & Switch Account) -->
             <div id="signedOutBar" class="space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 id="signedOutTitle" class="text-[15px] font-medium tracking-[-0.015em] text-[#111113]">Sign in with GitHub</h3>
-                  <p id="signedOutSubtitle" class="text-[12.5px] text-[#6E6E73] mt-0.5">Sign in once so Bridge can launch or update websites in your GitHub account.</p>
+                  <p id="signedOutSubtitle" class="text-[12.5px] text-[#6E6E73] mt-0.5">One quick permission screen the first time—instant after that.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                   <button id="githubSignInBtn" type="button" class="btn-primary text-[13px] font-medium px-4 py-2.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer shrink-0">
@@ -800,7 +801,16 @@
                 </div>
               </div>
 
-
+              <!-- Calm Privacy & What-to-Expect Note + 30-Day Remember -->
+              <div class="rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <p class="text-[11.5px] text-[#6E6E73] leading-[1.5]">
+                  <span class="font-medium text-[#111113]">Your data stays yours.</span> GitHub will ask to let Bridge create or update your website's repository. We never save your code, tokens, or personal files on our servers.
+                </p>
+                <label class="inline-flex items-center gap-2 text-[11.5px] font-medium text-[#111113] shrink-0 cursor-pointer select-none">
+                  <input id="rememberDeviceCheck" type="checkbox" checked class="accent-[#0071E3] rounded">
+                  <span>Remember device (30 days)</span>
+                </label>
+              </div>
             </div>
 
             <!-- Connected Account Strip -->
@@ -956,6 +966,16 @@
                   </button>
                 </div>
                 <p id="enablePagesDesc" class="text-[11.5px] text-[#6E6E73] mt-2"></p>
+
+                <!-- Optional Custom Domain (for domains the user already owns) -->
+                <div id="customDomainRow" class="mt-3 rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] p-3.5">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                    <label for="customDomainInput" class="text-[12px] font-medium text-[#111113]">Already own a domain? <span class="font-normal text-[#6E6E73]">(optional)</span></label>
+                    <a id="buyDomainLink" href="https://www.namecheap.com/domains/registration/" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-medium text-[#6E6E73] hover:text-[#0071E3] no-underline transition-colors">Need one? Get a domain on Namecheap ↗</a>
+                  </div>
+                  <input id="customDomainInput" type="text" spellcheck="false" placeholder="e.g. www.myproduct.com" class="token-input mono w-full !py-1.5 !px-3 !text-[12px]">
+                  <p id="customDomainHint" class="text-[11.5px] text-[#6E6E73] mt-1.5 leading-[1.5]">Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, Cloudflare, etc.)—Bridge sets up GitHub's side, then you'll point your domain to it.</p>
+                </div>
               </div>
             </div>
 
@@ -1011,6 +1031,14 @@
                   <button id="copySuccessUrlBtn" type="button" class="btn-ghost text-[13px] font-medium px-3.5 py-2 rounded-full cursor-pointer">
                     Copy URL
                   </button>
+                </div>
+
+                <!-- Plain-English Custom Domain Next Step (shown only when user entered a custom domain) -->
+                <div id="successDomainChecklist" class="hidden mt-4 pt-4 border-t border-[rgba(17,17,19,0.08)]">
+                  <p class="text-[13px] font-medium text-[#111113]">One quick step where you bought your domain (GoDaddy, Namecheap, etc.)</p>
+                  <p id="successDomainIntro" class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.5]">GitHub is ready for your domain. Log into your domain provider's DNS settings and add this record so visitors land on your new site:</p>
+                  <div id="successDomainRecordBox" class="code-box mt-2.5 p-3.5 space-y-2.5 text-[12px] text-[#111113]"></div>
+                  <p id="successDomainExplainer" class="text-[11.5px] text-[#6E6E73] mt-2 leading-[1.5]"></p>
                 </div>
               </div>
             </div>
@@ -1077,6 +1105,9 @@
     (function () {
       'use strict';
 
+      // Replace with your Namecheap Impact affiliate link once approved
+      const NAMECHEAP_AFFILIATE_URL = 'https://www.namecheap.com/domains/registration/';
+
       // ---------- State ----------
       const state = {
         view: 'landing', // 'landing' | 'workspace'
@@ -1096,6 +1127,8 @@
         autoFix: true,
         liftNested: true,
         enablePages: true,
+        rememberDevice: true,
+        customDomain: '',
         userApiKeys: {},
         destMode: 'new',       // 'new' | 'update'
         userRepos: [],         // [{ name, full_name, default_branch, private, updated_at }]
@@ -1198,6 +1231,12 @@
       const hostVercelBtn = document.getElementById('hostVercelBtn');
       const hostGithubRec = document.getElementById('hostGithubRec');
       const hostVercelRec = document.getElementById('hostVercelRec');
+      const rememberDeviceCheck = document.getElementById('rememberDeviceCheck');
+      const customDomainRow = document.getElementById('customDomainRow');
+      const customDomainInput = document.getElementById('customDomainInput');
+      const customDomainHint = document.getElementById('customDomainHint');
+      const buyDomainLink = document.getElementById('buyDomainLink');
+      if (buyDomainLink) buyDomainLink.href = NAMECHEAP_AFFILIATE_URL;
       const sampleNoticeBar = document.getElementById('sampleNoticeBar');
       const publishSummaryHint = document.getElementById('publishSummaryHint');
       const publishNowBtn = document.getElementById('publishNowBtn');
@@ -1212,6 +1251,10 @@
       const publishSuccessSubtitle = document.getElementById('publishSuccessSubtitle');
       const successLiveLink = document.getElementById('successLiveLink');
       const successRepoLink = document.getElementById('successRepoLink');
+      const successDomainChecklist = document.getElementById('successDomainChecklist');
+      const successDomainIntro = document.getElementById('successDomainIntro');
+      const successDomainRecordBox = document.getElementById('successDomainRecordBox');
+      const successDomainExplainer = document.getElementById('successDomainExplainer');
       const copySuccessUrlBtn = document.getElementById('copySuccessUrlBtn');
 
       githubUserInput.value = state.githubUser;
@@ -1649,9 +1692,10 @@
         if (!state.project) return;
         const user = (state.githubUser || 'your-username').trim();
         const repo = slugifyRepo(state.repoName || state.project.rootName);
+        const cleanDomain = (state.customDomain || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
         const url = !state.enablePages
           ? `https://${repo}.vercel.app`
-          : `https://${user}.github.io/${repo}/`;
+          : (cleanDomain ? `https://${cleanDomain}` : `https://${user}.github.io/${repo}/`);
         liveUrlPreview.textContent = url;
 
       }
@@ -1895,6 +1939,7 @@
         hostGithubBtn.setAttribute('aria-pressed', state.enablePages ? 'true' : 'false');
         hostVercelBtn.setAttribute('aria-pressed', state.enablePages ? 'false' : 'true');
         hostingChoiceWrap.classList.toggle('hidden', state.destMode === 'update');
+        customDomainRow.classList.toggle('hidden', !state.enablePages);
 
         enablePagesDesc.textContent = p.hasSecretApis
           ? 'We picked Vercel because your folder uses secret API keys that need to stay hidden from visitors.'
@@ -2363,6 +2408,7 @@
           const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
           const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
           const qs = new URLSearchParams();
+          if (state.rememberDevice) qs.set('remember', '1');
           if (opts && opts.selectAccount) {
             qs.set('prompt', 'select_account');
           } else if (opts && opts.loginHint) {
@@ -2493,6 +2539,41 @@
         return new Promise(r => setTimeout(r, ms));
       }
 
+      function renderSuccessDomainChecklist(owner, domain) {
+        if (!domain || !state.enablePages || state.destMode === 'update') {
+          successDomainChecklist.classList.add('hidden');
+          return;
+        }
+        const isApex = domain.split('.').length === 2;
+        const hostName = isApex ? '@' : domain.split('.')[0];
+        const targetVal = isApex ? '185.199.108.153' : `${owner}.github.io`;
+        const recType = isApex ? 'A' : 'CNAME';
+
+        successDomainIntro.textContent = isApex
+          ? `GitHub is ready for ${domain}. Open DNS settings where you bought this domain (GoDaddy, Namecheap, Cloudflare) and add A records pointing "@" to GitHub's servers (185.199.108.153, .109.153, .110.153, .111.153):`
+          : `GitHub is ready for ${domain}. Open DNS settings where you bought this domain (GoDaddy, Namecheap, Cloudflare) and add this CNAME record:`;
+
+        successDomainRecordBox.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mono text-[12px]">
+            <div><span class="text-[#9A9AA0] block text-[10.5px] font-sans uppercase tracking-[0.04em]">Type</span><span>${recType}</span></div>
+            <div><span class="text-[#9A9AA0] block text-[10.5px] font-sans uppercase tracking-[0.04em]">Name</span><span class="break-all">${escapeHtml(hostName)}</span></div>
+            <div><span class="text-[#9A9AA0] block text-[10.5px] font-sans uppercase tracking-[0.04em]">Points to</span><span class="break-all">${escapeHtml(targetVal)}</span></div>
+          </div>
+          <div class="pt-1">
+            <button id="copyDnsValueBtn" type="button" class="copy-btn">Copy address</button>
+          </div>
+        `;
+        successDomainExplainer.textContent = isApex
+          ? 'What is an A record? It is simply an address pointer that tells your domain provider which GitHub server holds your website.'
+          : 'What is a CNAME? It is simply a forwarding note that tells your domain provider (like GoDaddy) to send visitors to your GitHub website.';
+        successDomainChecklist.classList.remove('hidden');
+
+        const copyBtn = document.getElementById('copyDnsValueBtn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => copyToClipboard(targetVal, copyBtn));
+        }
+      }
+
       async function runDirectPublish() {
         if (state.isPublishing || !state.project) return;
 
@@ -2551,6 +2632,13 @@
           if (p.hasEnv && p.detectedApis.length > 0 && !filesToUpload.some(f => f.targetPath === '.env.example')) {
             const envEx = p.detectedApis.map(a => `${a.name}=your_${a.name.toLowerCase()}_here`).join('\n');
             filesToUpload.push({ path: '.env.example', targetPath: '.env.example', transformedText: envEx });
+          }
+        }
+
+        const cleanCustomDomain = (state.customDomain || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+        if (!isUpdateMode && state.enablePages && cleanCustomDomain) {
+          if (!filesToUpload.some(f => f.targetPath === 'CNAME')) {
+            filesToUpload.push({ path: 'CNAME', targetPath: 'CNAME', transformedText: cleanCustomDomain + '\n' });
           }
         }
 
@@ -2708,6 +2796,7 @@
               : `Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Click "Deploy with secrets on Vercel" and paste your .env block.`;
           }
 
+          renderSuccessDomainChecklist(owner, cleanCustomDomain);
           publishSuccessCard.classList.remove('hidden');
           publishSuccessCard.classList.add('genie-entering');
           setTimeout(() => publishSuccessCard.classList.remove('genie-entering'), 540);
@@ -2840,6 +2929,26 @@
         state.enablePages = false;
         updateLiveUrl();
         renderDirectPanel();
+      });
+
+      rememberDeviceCheck.addEventListener('change', () => {
+        state.rememberDevice = rememberDeviceCheck.checked;
+      });
+
+      customDomainInput.addEventListener('input', (e) => {
+        const val = e.target.value.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+        state.customDomain = val;
+        updateLiveUrl();
+        if (val) {
+          const user = (state.githubUser || 'your-username').trim();
+          const isApex = val.split('.').length === 2;
+          customDomainHint.textContent = isApex
+            ? `Bridge will link "${val}" on GitHub's side. After launching, log into where you bought this domain and point its A records to GitHub Pages (185.199.108.153 – 185.199.111.153).`
+            : `Bridge will link "${val}" on GitHub's side. After launching, log into where you bought this domain and add a CNAME record (a simple forwarding note) pointing "${val.split('.')[0]}" → "${user}.github.io".`;
+          customDomainHint.classList.remove('hidden');
+        } else {
+          customDomainHint.innerHTML = 'Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, Cloudflare, etc.)—Bridge sets up GitHub\'s side, then you\'ll point your domain to it.';
+        }
       });
 
       publishNowBtn.addEventListener('click', runDirectPublish);
