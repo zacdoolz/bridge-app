@@ -917,25 +917,18 @@
 
             <!-- Detected API Keys & Secrets -->
             <div id="apiKeysSection" class="hidden mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)]">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-3">
                 <div>
-                  <p class="text-[13px] font-medium text-[#111113]">API keys detected in your code</p>
-                  <p id="apiKeysSubtitle" class="text-[12px] text-[#6E6E73]">Secret keys are never uploaded to GitHub—paste them here to generate a ready-to-paste Vercel env block.</p>
+                  <p class="text-[13px] font-medium text-[#111113]">Private keys your app needs</p>
+                  <p id="apiKeysSubtitle" class="text-[12px] text-[#6E6E73] leading-[1.5]">Optional here: these keys stay on your device and are never uploaded to GitHub. Paste them below to copy all at once into your host's settings on the next step—or skip and paste them directly on Vercel later.</p>
                 </div>
-                <button id="copyEnvBlockBtn" type="button" class="copy-btn self-start sm:self-center shrink-0">Copy .env block</button>
+                <button id="copyEnvBlockBtn" type="button" class="copy-btn self-start shrink-0">Copy keys</button>
               </div>
               <div id="apiKeysList" class="space-y-2.5"></div>
             </div>
 
             <!-- Options -->
             <div class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)] space-y-3">
-              <div id="nestedLiftRow" class="hidden flex items-center justify-between gap-4">
-                <div>
-                  <p class="text-[13px] font-medium text-[#111113]">Lift <span id="nestedDirLabel" class="mono">website/</span> to repository root</p>
-                  <p class="text-[12px] text-[#6E6E73]">Places index.html at the top level so GitHub Pages serves your site immediately.</p>
-                </div>
-                <button id="liftNestedToggle" type="button" role="switch" aria-checked="true" class="toggle-pill" aria-label="Lift nested folder to root"></button>
-              </div>
 
               <div id="hostingChoiceWrap">
                 <p class="text-[13px] font-medium text-[#111113] mb-2">Where should your website go live?</p>
@@ -960,7 +953,7 @@
                           <p class="text-[13px] font-medium text-[#111113]">Launch on Vercel instead</p>
                           <span id="hostVercelRec" class="hidden text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3]">Recommended</span>
                         </div>
-                        <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.45]">Best for apps with secret API keys or React/Next.js. Uploads code to GitHub, then opens a 1-click Vercel launch.</p>
+                        <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.45]">Vercel is a free host that safely hides secret API keys and runs backend code. Bridge pushes to GitHub, then gives you a 1-click launch link.</p>
                       </div>
                     </div>
                   </button>
@@ -1000,11 +993,17 @@
               <span id="publishProgressTitle" class="text-[13.5px] font-medium text-[#111113]">Publishing…</span>
               <span id="publishProgressCount" class="mono text-[12px] text-[#6E6E73]">0%</span>
             </div>
-            <div class="w-full h-1.5 rounded-full bg-[rgba(17,17,19,0.07)] overflow-hidden mb-4">
+            <div id="publishProgressBarWrap" class="w-full h-1.5 rounded-full bg-[rgba(17,17,19,0.07)] overflow-hidden mb-4">
               <div id="publishProgressBar" class="progress-fill h-full rounded-full" style="width: 0%;"></div>
             </div>
             <div id="publishStagesList" class="space-y-2.5 text-[13px]"></div>
-            <p id="publishErrorMsg" class="hidden mt-3.5 text-[12.5px] text-[#111113] bg-[#F4F4F6] border border-[rgba(0,113,227,0.3)] rounded-xl px-3.5 py-2.5"></p>
+            <div id="publishErrorBox" class="hidden mt-3.5 text-[12.5px] text-[#111113] bg-[#F4F4F6] border border-[rgba(0,113,227,0.3)] rounded-xl p-3.5 space-y-2.5">
+              <p id="publishErrorMsg" class="m-0 leading-[1.5]"></p>
+              <a id="installAppFixLink" href="https://github.com/apps/bridge-site-publisher/installations/new" target="_blank" rel="noopener noreferrer" class="hidden btn-primary text-[12.5px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
+                <span>Grant Bridge access on GitHub</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </a>
+            </div>
           </div>
 
           <!-- Success Card (Genie Reveal) -->
@@ -1107,6 +1106,8 @@
 
       // Replace with your Namecheap Impact affiliate link once approved
       const NAMECHEAP_AFFILIATE_URL = 'https://www.namecheap.com/domains/registration/';
+      // Your GitHub App slug (from github.com/apps/<slug>) for 1-click repository permission setup
+      const GITHUB_APP_INSTALL_URL = 'https://github.com/apps/bridge-site-publisher/installations/new';
 
       // ---------- State ----------
       const state = {
@@ -1213,8 +1214,6 @@
       const connectedAccountText = document.getElementById('connectedAccountText');
       const connectedAccountSub = document.getElementById('connectedAccountSub');
       const signOutBtn = document.getElementById('signOutBtn');
-      const nestedLiftRow = document.getElementById('nestedLiftRow');
-      const nestedDirLabel = document.getElementById('nestedDirLabel');
       const autoFixSection = document.getElementById('autoFixSection');
       const autoFixToggle = document.getElementById('autoFixToggle');
       const autoFixSubtitle = document.getElementById('autoFixSubtitle');
@@ -1225,7 +1224,6 @@
       const copyEnvBlockBtn = document.getElementById('copyEnvBlockBtn');
       const enablePagesDesc = document.getElementById('enablePagesDesc');
       const successVercelLink = document.getElementById('successVercelLink');
-      const liftNestedToggle = document.getElementById('liftNestedToggle');
       const hostingChoiceWrap = document.getElementById('hostingChoiceWrap');
       const hostGithubBtn = document.getElementById('hostGithubBtn');
       const hostVercelBtn = document.getElementById('hostVercelBtn');
@@ -1244,9 +1242,13 @@
       const publishProgressCard = document.getElementById('publishProgressCard');
       const publishProgressTitle = document.getElementById('publishProgressTitle');
       const publishProgressCount = document.getElementById('publishProgressCount');
+      const publishProgressBarWrap = document.getElementById('publishProgressBarWrap');
       const publishProgressBar = document.getElementById('publishProgressBar');
       const publishStagesList = document.getElementById('publishStagesList');
+      const publishErrorBox = document.getElementById('publishErrorBox');
       const publishErrorMsg = document.getElementById('publishErrorMsg');
+      const installAppFixLink = document.getElementById('installAppFixLink');
+      if (installAppFixLink) installAppFixLink.href = GITHUB_APP_INSTALL_URL;
       const publishSuccessCard = document.getElementById('publishSuccessCard');
       const publishSuccessSubtitle = document.getElementById('publishSuccessSubtitle');
       const successLiveLink = document.getElementById('successLiveLink');
@@ -1449,13 +1451,18 @@
         const rootIndex = activeFiles.find(f => f.path.toLowerCase() === 'index.html');
         const nestedIndex = !rootIndex ? activeFiles.find(f => f.path.toLowerCase().endsWith('/index.html')) : null;
         const packageJson = activeFiles.find(f => f.path === 'package.json' || f.path.endsWith('/package.json'));
+        const hasVercelConfig = activeFiles.some(f => f.path === 'vercel.json' || f.path.startsWith('api/'));
         const hasIndexCaseMismatch = rootIndex && rootIndex.path !== 'index.html';
 
         let stack = 'static'; // 'static' | 'nested-static' | 'build-app' | 'assets-only'
         let stackLabel = 'Static Website';
         let frameworkHint = '';
 
-        if (packageJson) {
+        if (hasVercelConfig && !packageJson) {
+          stack = 'build-app';
+          stackLabel = 'Full-Stack Web App';
+          frameworkHint = 'Vercel';
+        } else if (packageJson) {
           stack = 'build-app';
           const pkgText = packageJson.content || '';
           if (pkgText.includes('next')) {
@@ -1589,10 +1596,12 @@
               if (m) addApiKey(m[1], f.path);
             });
           }
-          const envRegex = /(?:process\.env\.|import\.meta\.env\.)([A-Z][A-Z0-9_]{2,})/g;
-          let em;
-          while ((em = envRegex.exec(txt)) !== null) {
-            addApiKey(em[1], f.path);
+          if (/\.(js|jsx|ts|tsx|py|mjs|cjs)$/i.test(base)) {
+            const envRegex = /(?:process\.env\.|import\.meta\.env\.)([A-Z][A-Z0-9_]{2,})/g;
+            let em;
+            while ((em = envRegex.exec(txt)) !== null) {
+              addApiKey(em[1], f.path);
+            }
           }
         });
 
@@ -1608,38 +1617,38 @@
           });
         }
 
-        // Build concrete Auto-Fix plan
+        // Build concrete Auto-Fix plan (plain English, never touches intentional Vercel/build folders)
         const autoFixes = [];
-        const nestedDir = nestedIndex ? nestedIndex.path.split('/').slice(0, -1).join('/') : null;
+        const nestedDir = (stack === 'nested-static' && nestedIndex) ? nestedIndex.path.split('/').slice(0, -1).join('/') : null;
         if (nestedDir) {
           autoFixes.push({
             id: 'lift-nested',
-            label: `Lift ${nestedDir}/ contents to repository root`,
-            detail: 'Moves index.html and subfolders to top level'
+            label: `Move your homepage out of "${nestedDir}/"`,
+            detail: 'So your live link opens straight to your website instead of an empty folder.'
           });
         }
-        const indexFile = rootIndex || nestedIndex;
+        const indexFile = rootIndex || (stack === 'nested-static' ? nestedIndex : null);
         const needsLowerIndex = Boolean(indexFile && indexFile.path.split('/').pop() !== 'index.html');
         if (needsLowerIndex) {
           autoFixes.push({
             id: 'lowercase-index',
-            label: `Rename ${indexFile.path.split('/').pop()} → index.html`,
-            detail: 'Prevents 404 errors on case-sensitive GitHub Pages servers'
+            label: `Fix homepage filename (${indexFile.path.split('/').pop()} → index.html)`,
+            detail: 'Makes sure web servers find your homepage automatically.'
           });
         }
         if (hasLeadingSlashPaths && stack !== 'build-app') {
           autoFixes.push({
             id: 'relative-paths',
-            label: 'Rewrite leading-slash paths (/images/, /data/, /styles.css → ./)',
-            detail: 'Fixes broken images and data fetches on username.github.io/repo/'
+            label: 'Fix broken image and data links',
+            detail: 'Adjusts file paths so your pictures and data load properly once online.'
           });
         }
         if (hasEnv || hasNodeModules || hasDsStore) {
-          const stripped = [hasEnv ? '.env' : null, hasNodeModules ? 'node_modules/' : null, hasDsStore ? '.DS_Store' : null].filter(Boolean).join(', ');
+          const stripped = [hasEnv ? 'private .env keys' : null, hasNodeModules ? 'node_modules/' : null, hasDsStore ? 'Mac system files' : null].filter(Boolean).join(' & ');
           autoFixes.push({
             id: 'strip-and-gitignore',
-            label: `Strip ${stripped} & add clean .gitignore` + (hasEnv ? ' + .env.example' : ''),
-            detail: 'Keeps secrets and OS clutter out of your public repo'
+            label: `Leave out ${stripped}`,
+            detail: 'Keeps private keys and computer clutter out of GitHub.'
           });
         }
 
@@ -1892,7 +1901,7 @@
         if (p.detectedApis && p.detectedApis.length > 0) {
           apiKeysSection.classList.remove('hidden');
           apiKeysSubtitle.textContent = p.hasSecretApis
-            ? 'Secret keys stay local and never touch GitHub. Paste yours below, then copy into Vercel Environment Variables.'
+            ? 'Optional here: these keys stay on your device and never touch GitHub. Paste them below to copy all at once into Vercel on the next step—or skip and add them directly in Vercel later.'
             : 'Paste your public API keys below to keep everything ready for launch.';
           apiKeysList.innerHTML = p.detectedApis.map(api => {
             const val = state.userApiKeys[api.name] || '';
@@ -1925,13 +1934,7 @@
           apiKeysSection.classList.add('hidden');
         }
 
-        // Nested lift toggle (synced with autoFix when present)
-        if (p.nestedDir) {
-          nestedLiftRow.classList.remove('hidden');
-          nestedDirLabel.textContent = p.nestedDir + '/';
-        } else {
-          nestedLiftRow.classList.add('hidden');
-        }
+
 
         const preferVercel = p.hasSecretApis || p.stack === 'build-app';
         hostGithubRec.classList.toggle('hidden', preferVercel);
@@ -1948,7 +1951,6 @@
               : '');
 
         sampleNoticeBar.classList.toggle('hidden', !state.isSample);
-        liftNestedToggle.setAttribute('aria-checked', state.liftNested ? 'true' : 'false');
 
         // Destination mode UI
         const isUpdate = state.destMode === 'update';
@@ -2093,7 +2095,9 @@
         state.activeStepIndex = 0;
         publishProgressCard.classList.add('hidden');
         publishSuccessCard.classList.add('hidden');
-        publishErrorMsg.classList.add('hidden');
+        publishErrorBox.classList.add('hidden');
+        installAppFixLink.classList.add('hidden');
+        publishProgressBarWrap.classList.remove('hidden');
         state.treeOpen = false;
         treeDrawer.classList.remove('is-open');
         toggleTreeBtn.setAttribute('aria-expanded', 'false');
@@ -2651,7 +2655,9 @@
         publishNowBtn.disabled = true;
         publishBtnLabel.textContent = isUpdateMode ? 'Updating…' : 'Publishing…';
         publishSuccessCard.classList.add('hidden');
-        publishErrorMsg.classList.add('hidden');
+        publishErrorBox.classList.add('hidden');
+        installAppFixLink.classList.add('hidden');
+        publishProgressBarWrap.classList.remove('hidden');
         publishProgressCard.classList.remove('hidden');
 
         const stages = [
@@ -2802,10 +2808,28 @@
           setTimeout(() => publishSuccessCard.classList.remove('genie-entering'), 540);
           showToast(state.authMode === 'preview' ? 'Preview complete' : 'Published to GitHub');
         } catch (err) {
-          publishErrorMsg.textContent = `Could not finish publishing: ${err.message}. Check your GitHub App permissions and try again.`;
-          publishErrorMsg.classList.remove('hidden');
-          publishProgressTitle.textContent = 'Publish paused';
-          showToast('Publish failed');
+          // Stop any active "Working…" indicator and collapse the progress bar cleanly
+          stages.forEach(s => {
+            if (s.state === 'active') {
+              s.state = 'pending';
+              s.meta = 'Stopped';
+            }
+          });
+          renderPublishStages(stages);
+          publishProgressBarWrap.classList.add('hidden');
+          publishProgressCount.textContent = '';
+          publishProgressTitle.textContent = 'Could not finish publishing';
+
+          const isPermissionErr = err.status === 403 || /resource not accessible by integration/i.test(err.message || '');
+          if (isPermissionErr) {
+            publishErrorMsg.textContent = `One-time GitHub setup needed for @${owner}: click below to grant Bridge access to your repositories (choose "All repositories"), then click Launch again.`;
+            installAppFixLink.classList.remove('hidden');
+          } else {
+            publishErrorMsg.textContent = `Could not finish publishing: ${err.message}.`;
+            installAppFixLink.classList.add('hidden');
+          }
+          publishErrorBox.classList.remove('hidden');
+          showToast(isPermissionErr ? 'One-time GitHub permission needed' : 'Publish failed');
         } finally {
           state.isPublishing = false;
           publishNowBtn.disabled = false;
@@ -2914,10 +2938,7 @@
         copyToClipboard(lines.join('\n'), copyEnvBlockBtn);
       });
 
-      liftNestedToggle.addEventListener('click', () => {
-        state.liftNested = !state.liftNested;
-        renderDirectPanel();
-      });
+
 
       hostGithubBtn.addEventListener('click', () => {
         state.enablePages = true;
