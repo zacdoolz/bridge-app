@@ -8,7 +8,8 @@ export default function handler(req, res) {
     return res.status(500).send('Missing GITHUB_CLIENT_ID environment variable.');
   }
 
-  const state = crypto.randomBytes(16).toString('hex');
+  const remember = req.query && req.query.remember === '1' ? '1' : '0';
+  const state = `${crypto.randomBytes(16).toString('hex')}.${remember}`;
   const isProd = appUrl.startsWith('https://');
   const cookieAttrs = [
     `bridge_oauth_state=${state}`,
