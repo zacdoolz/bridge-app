@@ -1,52 +1,53 @@
-function parseCookies(header) {
-  const out = {};
-  (header || '').split(';').forEach(part => {
+function parseCookies(header = '') {
+  return header.split(';').reduce((acc, part) => {
     const idx = part.indexOf('=');
-    if (idx > 0) {
-      out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+    if (idx > -1) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      acc[k] = decodeURIComponent(v);
     }
-  });
-  return out;
+    return acc;
+  }, {});
 }
-
-const ALLOWED_ENDPOINT = /^(\/user\/repos(\?[A-Za-z0-9_=&%.-]+)?|\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(\/(contents\/.+|pages))?(\?[A-Za-z0-9_=&%.-]+)?)$/;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ message: 'Method not allowed' });
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const cookies = parseCookies(req.headers.cookie);
+  const cookies = parseCookies(req.headers.cookie || '');
   const token = cookies.bridge_gh_token;
   if (!token) {
-    return res.status(401).json({ message: 'Not signed in with GitHub' });
+    return res.status(401).json({ error: 'Not signed in to GitHub.' });
   }
 
-  const { endpoint, method, body } = req.body || {};
-  const verb = String(method || 'GET').toUpperCase();
-
-  if (!endpoint || !ALLOWED_ENDPOINT.test(endpoint) || !['GET', 'POST', 'PUT'].includes(verb)) {
-    return res.status(400).json({ message: 'Disallowed GitHub API request' });
+  const { path, method = 'GET', body } = req.body || {};
+  if (!path || typeof path !== 'string' || !path.startsWith('/')) {
+    return res.status(400).json({ error: 'Invalid GitHub API path.' });
   }
 
   try {
-    const ghResp = await fetch(`https://api.github.com${endpoint}`, {
-      method: verb,
+    const ghRes = await fetch(`https://api.github.com${path}`, {
+      method,
       headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-        ...(body ? { 'Content-Type': 'application/json' } : {})
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'Bridge-App'
       },
-      body: body ? JSON.stringify(body) : undefined
+      ...(body && method !== 'GET' ? { body: JSON.stringify(body) } : {})
     });
 
-    const text = await ghResp.text();
-    let data = {};
-    try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { message: text }; }
+    const text = await ghRes.text();
+    let json;
+    try {
+      json = text ? JSON.parse(text) : {};
+    } catch (_) {
+      json = { raw: text };
+    }
 
-    return res.status(ghResp.status).json(data);
+    return res.status(ghRes.status).json(json);
   } catch (err) {
-    return res.status(502).json({ message: err.message || 'GitHub request failed' });
+    return res.status(502).json({ error: 'GitHub request failed.' });
   }
 }
