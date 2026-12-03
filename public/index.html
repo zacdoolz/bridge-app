@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bridge — Folder to Live GitHub Website</title>
+  <title>Bridge: AI Codebase Folder to Live GitHub Website</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -634,13 +634,13 @@
       <!-- VIEW 1: Empty / Drop Folder State -->
       <section id="landingView" class="py-10 sm:py-16">
         <div class="max-w-xl mb-10">
-          <p class="text-[12.5px] font-medium tracking-[0.02em] text-[#0071E3] mb-3">The simplest way to launch a website with GitHub.</p>
+          <p class="text-[12.5px] font-medium tracking-[0.02em] text-[#0071E3] mb-3">The simplest way to launch AI-built websites with GitHub.</p>
           <h1 class="text-[34px] sm:text-[44px] font-medium tracking-[-0.035em] leading-[1.08] text-[#111113] mb-4">
-            Drop your folder.<br>
-            <span class="text-[#6E6E73]">Launch it live in seconds.</span>
+            Drop your codebase folder.<br>
+            <span class="text-[#6E6E73]">Preview and launch it with ease.</span>
           </h1>
           <p class="text-[15px] sm:text-[16px] text-[#6E6E73] leading-[1.6] max-w-lg">
-            Add any project folder—complete with your <span class="mono text-[13px] text-[#111113]">data/</span>, <span class="mono text-[13px] text-[#111113]">images/</span>, and code—preview it right on your phone or laptop, and publish straight to GitHub.
+            Made to work alongside ChatGPT, Claude, or Gemini. Your AI creates the codebase folder (with your pages, <span class="mono text-[13px] text-[#111113]">data/</span>, and <span class="mono text-[13px] text-[#111113]">images/</span>), and Bridge lets you visualize it and launch it live on GitHub in seconds.
           </p>
         </div>
 
@@ -663,20 +663,20 @@
           </div>
 
           <p class="text-[16px] font-medium tracking-[-0.015em] text-[#111113] mb-1.5">
-            Drag a project folder here
+            Drag a codebase folder here
           </p>
           <p class="text-[13.5px] text-[#6E6E73] mb-6">
             Analyzed locally in your browser. Nothing is uploaded anywhere.
           </p>
 
           <button id="selectFolderBtn" type="button" class="btn-primary text-[13.5px] font-medium px-5 py-2.5 rounded-full cursor-pointer">
-            Choose folder
+            Choose codebase folder
           </button>
         </div>
 
         <!-- Sample Codebase Starters -->
         <div class="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
-          <span class="text-[12px] text-[#9A9AA0] tracking-[0.01em] shrink-0">Or try a sample folder:</span>
+          <span class="text-[12px] text-[#9A9AA0] tracking-[0.01em] shrink-0">Or try a sample codebase:</span>
           <div class="flex flex-wrap gap-2">
             <button type="button" data-sample="static" class="sample-chip text-[12.5px] px-3.5 py-1.5 rounded-full cursor-pointer">
               HTML + data/ + images/
@@ -760,7 +760,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
                     <span class="text-[13px] font-medium text-[#111113]">What’s inside your folder</span>
-                    <p class="text-[12px] text-[#6E6E73]">Everything grouped in plain English—so you know what goes live and what stays private.</p>
+                    <p class="text-[12px] text-[#6E6E73]">Everything is grouped in plain English so you know what goes live and what stays private.</p>
                   </div>
                   <div class="flex items-center gap-2">
                     <button id="toggleRawTreeBtn" type="button" class="copy-btn">Raw list</button>
@@ -773,11 +773,6 @@
           </div>
         </div>
 
-        <!-- Plain-English Readiness Status Card -->
-        <div id="preflightSection" class="mb-6">
-          <div id="preflightList" class="bg-white rounded-[20px] border border-[rgba(17,17,19,0.08)] overflow-hidden"></div>
-        </div>
-
         <!-- Direct Publish Panel -->
         <div id="directPublishPanel" class="space-y-4">
           <div class="liquid-glass rounded-[22px] p-5 sm:p-6">
@@ -786,7 +781,7 @@
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 id="signedOutTitle" class="text-[15px] font-medium tracking-[-0.015em] text-[#111113]">Sign in with GitHub</h3>
-                  <p id="signedOutSubtitle" class="text-[12.5px] text-[#6E6E73] mt-0.5">One quick permission screen the first time—instant after that.</p>
+                  <p id="signedOutSubtitle" class="text-[12.5px] text-[#6E6E73] mt-0.5">One quick permission screen the first time, then instant after that.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                   <button id="githubSignInBtn" type="button" class="btn-primary text-[13px] font-medium px-4 py-2.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer shrink-0">
@@ -846,7 +841,7 @@
                     <span class="choice-dot"></span>
                     <div>
                       <p class="text-[13px] font-medium text-[#111113]">Update an existing website</p>
-                      <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.45]">Push new changes to a site you already have—your link &amp; settings stay intact.</p>
+                      <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.45]">Push new changes to a site you already have. Your link and settings stay intact.</p>
                     </div>
                   </div>
                 </button>
@@ -897,10 +892,15 @@
                 <!-- Friendly Update Note -->
                 <div>
                   <label for="updateCommitMsgInput" class="block text-[11.5px] font-medium text-[#111113] mb-0.5">GitHub version history note (optional)</label>
-                  <p class="text-[11.5px] text-[#6E6E73] mb-1.5">Saved only in your GitHub edit log—never shown on your live website—so you can track or undo changes later.</p>
+                  <p class="text-[11.5px] text-[#6E6E73] mb-1.5">Saved only in your GitHub edit log (never shown on your live website) so you can track or undo changes later.</p>
                   <input id="updateCommitMsgInput" type="text" value="Updated website via Bridge" placeholder="e.g. Updated homepage text and photos" class="token-input w-full !py-1.5 !px-3 !text-[12.5px]">
                 </div>
               </div>
+            </div>
+
+            <!-- Plain-English Readiness Status (tailored to New vs Update) -->
+            <div id="preflightSection" class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)]">
+              <div id="preflightList" class="bg-[#FBFBFD] rounded-2xl border border-[rgba(17,17,19,0.07)] overflow-hidden"></div>
             </div>
 
             <!-- Auto-Fix for AI Exports -->
@@ -915,17 +915,7 @@
               <div id="autoFixList" class="space-y-1.5 text-[12.5px]"></div>
             </div>
 
-            <!-- Detected API Keys & Secrets -->
-            <div id="apiKeysSection" class="hidden mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)]">
-              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-3">
-                <div>
-                  <p class="text-[13px] font-medium text-[#111113]">Private keys your app needs</p>
-                  <p id="apiKeysSubtitle" class="text-[12px] text-[#6E6E73] leading-[1.5]">Optional here: these keys stay on your device and are never uploaded to GitHub. Paste them below to copy all at once into your host's settings on the next step—or skip and paste them directly on Vercel later.</p>
-                </div>
-                <button id="copyEnvBlockBtn" type="button" class="copy-btn self-start shrink-0">Copy keys</button>
-              </div>
-              <div id="apiKeysList" class="space-y-2.5"></div>
-            </div>
+
 
             <!-- Options -->
             <div class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)] space-y-3">
@@ -967,7 +957,7 @@
                     <a id="buyDomainLink" href="https://www.namecheap.com/domains/registration/" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-medium text-[#6E6E73] hover:text-[#0071E3] no-underline transition-colors">Need one? Get a domain on Namecheap ↗</a>
                   </div>
                   <input id="customDomainInput" type="text" spellcheck="false" placeholder="e.g. www.myproduct.com" class="token-input mono w-full !py-1.5 !px-3 !text-[12px]">
-                  <p id="customDomainHint" class="text-[11.5px] text-[#6E6E73] mt-1.5 leading-[1.5]">Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, Cloudflare, etc.)—Bridge sets up GitHub's side, then you'll point your domain to it.</p>
+                  <p id="customDomainHint" class="text-[11.5px] text-[#6E6E73] mt-1.5 leading-[1.5]">Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, or Cloudflare). Bridge sets up GitHub's side, then you point your domain to it.</p>
                 </div>
               </div>
             </div>
@@ -1014,13 +1004,13 @@
               </span>
               <div class="min-w-0 flex-1">
                 <h3 class="text-[16px] font-medium tracking-[-0.015em] text-[#111113]">Your site is on GitHub</h3>
-                <p id="publishSuccessSubtitle" class="text-[13px] text-[#6E6E73] mt-0.5">GitHub Pages is building your live site now—it usually goes live within 60 seconds.</p>
+                <p id="publishSuccessSubtitle" class="text-[13px] text-[#6E6E73] mt-0.5">GitHub Pages is building your live site now. It usually goes live within 60 seconds.</p>
                 <div class="mt-4 flex flex-wrap items-center gap-2.5">
                   <a id="successLiveLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
                     <span>Open live site</span>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                   </a>
-                  <a id="successVercelLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-ghost text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
+                  <a id="successVercelLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-primary text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
                     <span>Deploy with secrets on Vercel</span>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                   </a>
@@ -1030,6 +1020,19 @@
                   <button id="copySuccessUrlBtn" type="button" class="btn-ghost text-[13px] font-medium px-3.5 py-2 rounded-full cursor-pointer">
                     Copy URL
                   </button>
+                </div>
+
+                <!-- Step-by-step Vercel Launch Coach (shown only on brand-new Vercel launches, never on updates) -->
+                <div id="successVercelCoach" class="hidden mt-4 pt-4 border-t border-[rgba(17,17,19,0.08)] space-y-3">
+                  <div>
+                    <p class="text-[13px] font-medium text-[#111113]">Finish launching on Vercel (30 seconds)</p>
+                    <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.5]">Click <strong>Deploy on Vercel</strong> above (your new GitHub repo is already pre-selected). On that Vercel screen:</p>
+                  </div>
+                  <ol class="text-[12px] text-[#6E6E73] space-y-1.5 pl-4 m-0 list-decimal leading-[1.5]">
+                    <li>Leave <strong>Project Name</strong>, <strong>Root Directory (<span class="mono">./</span>)</strong>, and <strong>Preset (<span class="mono">Other</span>)</strong> as they are.</li>
+                    <li id="vercelEnvStepLi">Under <strong>Environment Variables</strong>, add the keys below (keep <strong>Production &amp; Preview</strong> checked), then click <strong>Deploy</strong>.</li>
+                  </ol>
+                  <div id="vercelCoachKeysList" class="space-y-1.5"></div>
                 </div>
 
                 <!-- Plain-English Custom Domain Next Step (shown only when user entered a custom domain) -->
@@ -1088,8 +1091,8 @@
 
       <!-- Footer -->
       <div class="px-5 py-3 border-t border-[rgba(17,17,19,0.08)] bg-white/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] text-[#6E6E73]">
-        <span id="previewFooterNote">Self-hosted locally in your browser—CSS, JS, images, and data/ files wired in memory.</span>
-        <button id="previewLooksGoodBtn" type="button" class="btn-primary text-[12.5px] font-medium px-4 py-1.5 rounded-full cursor-pointer self-start sm:self-center">Looks good — ready to launch</button>
+        <span id="previewFooterNote">Running locally in your browser with your CSS, JS, images, and data/ files connected.</span>
+        <button id="previewLooksGoodBtn" type="button" class="btn-primary text-[12.5px] font-medium px-4 py-1.5 rounded-full cursor-pointer self-start sm:self-center">Looks good, ready to launch</button>
       </div>
     </div>
   </div>
@@ -1218,12 +1221,11 @@
       const autoFixToggle = document.getElementById('autoFixToggle');
       const autoFixSubtitle = document.getElementById('autoFixSubtitle');
       const autoFixList = document.getElementById('autoFixList');
-      const apiKeysSection = document.getElementById('apiKeysSection');
-      const apiKeysSubtitle = document.getElementById('apiKeysSubtitle');
-      const apiKeysList = document.getElementById('apiKeysList');
-      const copyEnvBlockBtn = document.getElementById('copyEnvBlockBtn');
       const enablePagesDesc = document.getElementById('enablePagesDesc');
       const successVercelLink = document.getElementById('successVercelLink');
+      const successVercelCoach = document.getElementById('successVercelCoach');
+      const vercelEnvStepLi = document.getElementById('vercelEnvStepLi');
+      const vercelCoachKeysList = document.getElementById('vercelCoachKeysList');
       const hostingChoiceWrap = document.getElementById('hostingChoiceWrap');
       const hostGithubBtn = document.getElementById('hostGithubBtn');
       const hostVercelBtn = document.getElementById('hostVercelBtn');
@@ -1407,7 +1409,7 @@
 
           if (parts.includes('node_modules')) {
             hasNodeModules = true;
-            skippedFiles.push({ ...f, reason: 'Generated dependencies — rebuild automatically, never upload' });
+            skippedFiles.push({ ...f, reason: 'Generated dependencies (rebuilt automatically, never uploaded)' });
             return;
           }
           if (parts.includes('.git')) {
@@ -1416,12 +1418,12 @@
           }
           if (base === '.DS_Store' || base === 'Thumbs.db') {
             hasDsStore = true;
-            skippedFiles.push({ ...f, reason: 'OS system file — safe to skip' });
+            skippedFiles.push({ ...f, reason: 'OS system file (safe to skip)' });
             return;
           }
           if (base === '.env' || base.startsWith('.env.local')) {
             hasEnv = true;
-            skippedFiles.push({ ...f, reason: 'Contains private API keys — keep local' });
+            skippedFiles.push({ ...f, reason: 'Contains private API keys (kept local)' });
             return;
           }
           if ((f.size || 0) > 25 * 1024 * 1024) {
@@ -1565,7 +1567,9 @@
           SUPABASE_SERVICE_ROLE_KEY: { provider: 'Supabase (Secret)', url: 'https://supabase.com/dashboard', secret: true, hint: 'Server-only service role key' },
           OPENWEATHER_API_KEY: { provider: 'OpenWeather', url: 'https://home.openweathermap.org/api_keys', secret: true, hint: 'Copy API key from OpenWeather' },
           RESEND_API_KEY: { provider: 'Resend', url: 'https://resend.com/api-keys', secret: true, hint: 'Create an API key in Resend' },
-          MAPBOX_ACCESS_TOKEN: { provider: 'Mapbox', url: 'https://account.mapbox.com/access-tokens/', secret: false, hint: 'Restrict token to your domain' }
+          MAPBOX_ACCESS_TOKEN: { provider: 'Mapbox', url: 'https://account.mapbox.com/access-tokens/', secret: false, hint: 'Restrict token to your domain' },
+          GITHUB_CLIENT_ID: { provider: 'GitHub App', url: 'https://github.com/settings/apps/new', secret: true, hint: 'Deploy on Vercel first to get your URL, then create a GitHub App and copy its Client ID' },
+          GITHUB_CLIENT_SECRET: { provider: 'GitHub App', url: 'https://github.com/settings/apps/new', secret: true, hint: 'In your GitHub App settings, click "Generate a new client secret" and paste it here' }
         };
 
         const detectedApiMap = new Map();
@@ -1611,9 +1615,9 @@
         if (hasSecretApis) {
           const secretNames = detectedApis.filter(a => a.secret).map(a => a.name).join(', ');
           issues.push({
-            kind: 'action',
-            title: `Your app uses ${detectedApis.filter(a => a.secret).length} private API key${detectedApis.filter(a => a.secret).length > 1 ? 's' : ''}`,
-            detail: `Bridge will keep your private keys (${secretNames}) off GitHub and set you up to launch on Vercel instead, where secret keys stay hidden from visitors.`
+            kind: 'after_upload',
+            title: `This app uses ${detectedApis.filter(a => a.secret).length} private key${detectedApis.filter(a => a.secret).length > 1 ? 's' : ''} (added after upload)`,
+            detail: `Nothing to do yet. Bridge will upload your code safely to GitHub first without any keys (${secretNames}), then show you where to get each key and paste it into Vercel.`
           });
         }
 
@@ -1670,6 +1674,8 @@
           stack,
           stackLabel,
           frameworkHint,
+          hasPackageJson: Boolean(packageJson),
+          canPreview: Boolean(!packageJson && (rootIndex || nestedIndex)),
           nestedDir,
           needsLowerIndex,
           hasLeadingSlashPaths,
@@ -1797,21 +1803,40 @@
       }
 
       function renderPreflight(project) {
+        const isUpdate = state.destMode === 'update';
         const actionIssues = (project.issues || []).filter(i => i.kind === 'action');
+        // When updating an existing website, private keys are already saved on the host, don't tell the user to add them again!
+        const afterIssues = isUpdate ? [] : (project.issues || []).filter(i => i.kind === 'after_upload');
         const autoIssues = (project.issues || []).filter(i => i.kind === 'autofix');
 
-        // Case 1: Everything is clean — super clear "Good to go" message!
-        if (actionIssues.length === 0 && autoIssues.length === 0) {
+        const secretNames = (project.detectedApis || []).filter(a => a.secret).map(a => a.name).join(', ');
+        const updateSecretCheckHtml = (isUpdate && project.hasSecretApis) ? `
+          <div class="px-4 py-3.5 border-t border-[rgba(17,17,19,0.06)] bg-white">
+            <div class="flex items-start justify-between gap-3">
+              <p class="text-[13px] font-medium text-[#111113]">Confirm your private keys are already set up</p>
+              <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Quick check</span>
+            </div>
+            <p class="text-[12px] text-[#6E6E73] mt-1 leading-[1.5]">This app uses <span class="mono text-[11.5px] text-[#111113]">${escapeHtml(secretNames)}</span>. Make sure they're already saved in your Vercel settings and your site was running smoothly before. If this update added any new keys, add them in Vercel too.</p>
+          </div>
+        ` : '';
+
+        // Case 1: Everything is clean: super clear "Good to go" message!
+        if (actionIssues.length === 0 && afterIssues.length === 0 && autoIssues.length === 0) {
+          const okTitle = isUpdate ? 'Your code looks good. Ready to update.' : 'Your code looks good. Ready to launch.';
+          const okSub = isUpdate
+            ? 'Bridge will push your updated files while keeping your existing live link and settings intact.'
+            : "Everything is in the right place and you don't need to change a thing. Preview your site or launch it below.";
           preflightList.innerHTML = `
-            <div class="p-5 flex items-start gap-3.5">
-              <span class="w-6 h-6 rounded-full bg-[#0071E3] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <div class="p-4 flex items-start gap-3">
+              <span class="w-5 h-5 rounded-full bg-[#0071E3] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
               </span>
               <div>
-                <p class="text-[14.5px] font-medium text-[#111113]">Your code looks good — ready to launch</p>
-                <p class="text-[13px] text-[#6E6E73] mt-0.5 leading-[1.5]">Everything is in the right place and you don't need to change a thing. Preview your site or launch it below.</p>
+                <p class="text-[13.5px] font-medium text-[#111113]">${escapeHtml(okTitle)}</p>
+                <p class="text-[12.5px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(okSub)}</p>
               </div>
             </div>
+            ${updateSecretCheckHtml}
           `;
           return;
         }
@@ -1819,15 +1844,22 @@
         // Case 2: Only auto-fixable issues OR user action items
         const headerTitle = actionIssues.length > 0
           ? 'One quick thing to sort out before launching'
-          : `Good to go — Bridge will automatically fix ${autoIssues.length} small ${autoIssues.length === 1 ? 'detail' : 'details'}`;
+          : (autoIssues.length > 0
+              ? `Good to go. Bridge will automatically fix ${autoIssues.length} small ${autoIssues.length === 1 ? 'detail' : 'details'}.`
+              : 'Your code looks good. Ready to upload.');
         const headerSub = actionIssues.length > 0
           ? 'Review the note below so your website works properly once it goes live.'
-          : "You don't need to edit your code. Bridge will tidy these up automatically when you click launch.";
+          : (autoIssues.length > 0
+              ? "You don't need to edit your code. Bridge will tidy these up automatically when you click launch."
+              : "Upload your code to GitHub below first, then we'll walk you through adding your private keys on Vercel.");
 
-        const rowsHtml = [...actionIssues, ...autoIssues].map((item, idx) => {
+        const combined = [...actionIssues, ...afterIssues, ...autoIssues];
+        const rowsHtml = combined.map((item, idx) => {
           const badge = item.kind === 'autofix'
             ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#6E6E73] shrink-0">Fixed by Bridge</span>'
-            : '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Needs your attention</span>';
+            : (item.kind === 'after_upload'
+                ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#111113] shrink-0">Added on next step</span>'
+                : '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Needs your attention</span>');
           const promptBtn = item.aiPrompt
             ? `<button type="button" data-copy-ai-prompt="${idx}" class="copy-btn mt-2.5 inline-flex items-center gap-1.5">Copy fix prompt for ChatGPT / Claude</button>`
             : '';
@@ -1856,10 +1888,10 @@
               <p class="text-[13px] text-[#6E6E73] mt-0.5 leading-[1.5]">${escapeHtml(headerSub)}</p>
             </div>
           </div>
+          ${updateSecretCheckHtml}
           ${rowsHtml}
         `;
 
-        const combined = [...actionIssues, ...autoIssues];
         preflightList.querySelectorAll('[data-copy-ai-prompt]').forEach(btn => {
           btn.addEventListener('click', () => {
             const idx = Number(btn.getAttribute('data-copy-ai-prompt'));
@@ -1875,15 +1907,16 @@
         const p = state.project;
         if (!p) return;
 
-        // Auto-Fix section
+        // Auto-Fix section (hidden when there's nothing to fix so there's no pointless toggle)
         autoFixToggle.setAttribute('aria-checked', state.autoFix ? 'true' : 'false');
         if (p.autoFixes.length === 0) {
-          autoFixSubtitle.textContent = 'No deployment traps found—your folder is already clean.';
+          autoFixSection.classList.add('hidden');
           autoFixList.innerHTML = '';
         } else {
+          autoFixSection.classList.remove('hidden');
           autoFixSubtitle.textContent = state.autoFix
-            ? `${p.autoFixes.length} fix${p.autoFixes.length > 1 ? 'es' : ''} queued—applied automatically before uploading.`
-            : 'Auto-fix is off—files will upload exactly as dropped.';
+            ? `${p.autoFixes.length} fix${p.autoFixes.length > 1 ? 'es' : ''} queued and applied automatically before uploading.`
+            : 'Auto-fix is off. Files will upload exactly as dropped.';
           autoFixList.innerHTML = p.autoFixes.map(fx => `
             <div class="flex items-start gap-2.5 rounded-xl px-3 py-2 bg-[#F4F4F6] ${state.autoFix ? '' : 'opacity-50'}">
               <span class="w-4 h-4 rounded-full ${state.autoFix ? 'bg-[#0071E3] text-white' : 'bg-[rgba(17,17,19,0.14)] text-[#6E6E73]'} inline-flex items-center justify-center shrink-0 mt-0.5">
@@ -1896,45 +1929,6 @@
             </div>
           `).join('');
         }
-
-        // Detected API Keys section
-        if (p.detectedApis && p.detectedApis.length > 0) {
-          apiKeysSection.classList.remove('hidden');
-          apiKeysSubtitle.textContent = p.hasSecretApis
-            ? 'Optional here: these keys stay on your device and never touch GitHub. Paste them below to copy all at once into Vercel on the next step—or skip and add them directly in Vercel later.'
-            : 'Paste your public API keys below to keep everything ready for launch.';
-          apiKeysList.innerHTML = p.detectedApis.map(api => {
-            const val = state.userApiKeys[api.name] || '';
-            const badge = api.secret
-              ? '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3]">Server secret</span>'
-              : '<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F6] text-[#6E6E73]">Public key</span>';
-            const getKeyLink = api.url
-              ? `<a href="${escapeHtml(api.url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-medium text-[#6E6E73] hover:text-[#0071E3] no-underline inline-flex items-center gap-1 shrink-0">Get key ↗</a>`
-              : '';
-            return `
-              <div class="rounded-xl bg-white border border-[rgba(17,17,19,0.08)] p-3">
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="mono text-[12px] font-medium text-[#111113] truncate">${escapeHtml(api.name)}</span>
-                    ${badge}
-                  </div>
-                  ${getKeyLink}
-                </div>
-                <input type="password" data-api-input="${escapeHtml(api.name)}" value="${escapeHtml(val)}" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(api.hint)}" class="token-input mono w-full !py-1.5 !px-3 !text-[12px]">
-              </div>
-            `;
-          }).join('');
-
-          apiKeysList.querySelectorAll('[data-api-input]').forEach(inp => {
-            inp.addEventListener('input', (e) => {
-              state.userApiKeys[inp.getAttribute('data-api-input')] = e.target.value.trim();
-            });
-          });
-        } else {
-          apiKeysSection.classList.add('hidden');
-        }
-
-
 
         const preferVercel = p.hasSecretApis || p.stack === 'build-app';
         hostGithubRec.classList.toggle('hidden', preferVercel);
@@ -2053,7 +2047,7 @@
           populateRepoSelect();
           if (showFeedback) showToast(`Loaded ${state.userRepos.length} repositories`);
         } catch (err) {
-          existingRepoSelect.innerHTML = '<option value="">Could not load repositories — click Refresh</option>';
+          existingRepoSelect.innerHTML = '<option value="">Could not load repositories. Click Refresh.</option>';
           if (showFeedback) showToast('Could not load repositories');
         }
       }
@@ -2064,6 +2058,7 @@
 
         projectNameDisplay.textContent = p.rootName;
         stackBadge.textContent = p.stackLabel;
+        openPreviewBtn.classList.toggle('hidden', !p.canPreview);
 
         const parts = [`${p.activeFiles.length} file${p.activeFiles.length === 1 ? '' : 's'}`, formatBytes(p.totalBytes)];
         if (p.topFolders.length > 0) {
@@ -2543,6 +2538,45 @@
         return new Promise(r => setTimeout(r, ms));
       }
 
+      function renderSuccessVercelCoach(project, showCoach) {
+        if (!showCoach) {
+          successVercelCoach.classList.add('hidden');
+          return;
+        }
+        const keys = (project.detectedApis || []).filter(a => a.secret);
+        if (keys.length === 0) {
+          vercelEnvStepLi.innerHTML = 'No secret keys needed. Just click <strong>Deploy</strong> and Vercel will give you your live URL in about 20 seconds.';
+          vercelCoachKeysList.innerHTML = '';
+        } else {
+          vercelEnvStepLi.innerHTML = 'Under <strong>Environment Variables</strong>, add these exact Key names with your own values (leave <strong>Production &amp; Preview</strong> checked), then click <strong>Deploy</strong>:';
+          vercelCoachKeysList.innerHTML = keys.map((k, idx) => {
+            const getLink = k.url
+              ? `<a href="${escapeHtml(k.url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] text-[#6E6E73] hover:text-[#0071E3] no-underline shrink-0">Get key ↗</a>`
+              : '';
+            return `
+              <div class="rounded-xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] px-3 py-2.5 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="mono text-[12px] font-medium text-[#111113] break-all">${escapeHtml(k.name)}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${getLink}
+                    <button type="button" data-copy-env-name="${idx}" class="copy-btn">Copy name</button>
+                  </div>
+                </div>
+                <p class="text-[11.5px] text-[#6E6E73] m-0 leading-[1.45]">${escapeHtml(k.hint || 'Get this key from your service provider dashboard and paste it into Vercel.')}</p>
+              </div>
+            `;
+          }).join('');
+
+          vercelCoachKeysList.querySelectorAll('[data-copy-env-name]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const item = keys[Number(btn.getAttribute('data-copy-env-name'))];
+              if (item) copyToClipboard(item.name, btn);
+            });
+          });
+        }
+        successVercelCoach.classList.remove('hidden');
+      }
+
       function renderSuccessDomainChecklist(owner, domain) {
         if (!domain || !state.enablePages || state.destMode === 'update') {
           successDomainChecklist.classList.add('hidden');
@@ -2702,13 +2736,33 @@
             setProgress(100, 'Preview complete');
 
             const repoUrl = `https://github.com/${owner}/${repo}`;
+            const liveSiteUrl = state.enablePages
+              ? (cleanCustomDomain ? `https://${cleanCustomDomain}` : pagesUrl)
+              : `https://${repo}.vercel.app`;
+            const showVercel = !isUpdateMode && (!state.enablePages || p.hasSecretApis || p.stack === 'build-app');
+
             successRepoLink.href = repoUrl;
-            successLiveLink.href = state.enablePages ? pagesUrl : repoUrl;
-            successLiveLink.querySelector('span').textContent = state.enablePages ? 'Open live site' : 'Open repository';
-            const showVercel = !state.enablePages || p.hasSecretApis || p.stack === 'build-app';
-            successVercelLink.classList.toggle('hidden', !showVercel);
+            successRepoLink.classList.remove('hidden');
             successVercelLink.href = `https://vercel.com/new/import?s=${encodeURIComponent(repoUrl)}`;
-            publishSuccessSubtitle.textContent = `Preview complete for ${filesToUpload.length} files${state.autoFix && p.autoFixes.length ? ` (${p.autoFixes.length} auto-fixes applied)` : ''}. Deploy bridge-github-app.zip to Vercel to push live to GitHub.`;
+            successVercelLink.querySelector('span').textContent = 'Deploy on Vercel';
+            successVercelLink.classList.toggle('hidden', !showVercel);
+
+            if (isUpdateMode) {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.querySelector('span').textContent = 'Open live site';
+              successLiveLink.classList.remove('hidden');
+              publishSuccessSubtitle.textContent = `Preview complete. Updated ${filesToUpload.length} file${filesToUpload.length === 1 ? '' : 's'} in ${owner}/${repo}. Your existing live site and settings stay intact.`;
+            } else if (showVercel) {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.classList.add('hidden');
+              publishSuccessSubtitle.textContent = `Preview complete. Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Follow the 2 steps below to launch on Vercel.`;
+            } else {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.querySelector('span').textContent = 'Open live site';
+              successLiveLink.classList.remove('hidden');
+              publishSuccessSubtitle.textContent = `Preview complete for ${filesToUpload.length} files${state.autoFix && p.autoFixes.length ? ` (${p.autoFixes.length} auto-fixes applied)` : ''}.`;
+            }
+            renderSuccessVercelCoach(p, showVercel);
           } else {
             // Live OAuth backend flow via /api/github
             let repoCreated = false;
@@ -2791,15 +2845,33 @@
             setProgress(100, 'Published');
 
             const repoUrl = `https://github.com/${owner}/${repo}`;
+            const liveSiteUrl = state.enablePages
+              ? (cleanCustomDomain ? `https://${cleanCustomDomain}` : pagesUrl)
+              : `https://${repo}.vercel.app`;
+            const showVercel = !isUpdateMode && (!state.enablePages || p.hasSecretApis || p.stack === 'build-app');
+
             successRepoLink.href = repoUrl;
-            successLiveLink.href = state.enablePages ? pagesUrl : repoUrl;
-            successLiveLink.querySelector('span').textContent = state.enablePages ? 'Open live site' : 'Open repository';
-            const showVercel = !state.enablePages || p.hasSecretApis || p.stack === 'build-app';
-            successVercelLink.classList.toggle('hidden', !showVercel);
+            successRepoLink.classList.remove('hidden');
             successVercelLink.href = `https://vercel.com/new/import?s=${encodeURIComponent(repoUrl)}`;
-            publishSuccessSubtitle.textContent = state.enablePages
-              ? `Uploaded ${filesToUpload.length} files to ${owner}/${repo}. GitHub Pages is building now—usually live in 30–60 seconds.`
-              : `Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Click "Deploy with secrets on Vercel" and paste your .env block.`;
+            successVercelLink.querySelector('span').textContent = 'Deploy on Vercel';
+            successVercelLink.classList.toggle('hidden', !showVercel);
+
+            if (isUpdateMode) {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.querySelector('span').textContent = 'Open live site';
+              successLiveLink.classList.remove('hidden');
+              publishSuccessSubtitle.textContent = `Updated ${filesToUpload.length} file${filesToUpload.length === 1 ? '' : 's'} in ${owner}/${repo}. Your live site will refresh automatically in ~20 seconds with all existing settings intact.`;
+            } else if (showVercel) {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.classList.add('hidden');
+              publishSuccessSubtitle.textContent = `Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Follow the 2 quick steps below to launch on Vercel.`;
+            } else {
+              successLiveLink.href = liveSiteUrl;
+              successLiveLink.querySelector('span').textContent = 'Open live site';
+              successLiveLink.classList.remove('hidden');
+              publishSuccessSubtitle.textContent = `Uploaded ${filesToUpload.length} files to ${owner}/${repo}. GitHub Pages is building now and usually goes live in 30 to 60 seconds.`;
+            }
+            renderSuccessVercelCoach(p, showVercel);
           }
 
           renderSuccessDomainChecklist(owner, cleanCustomDomain);
@@ -2875,6 +2947,7 @@
           repoNameInput.value = state.repoName;
           updateLiveUrl();
         }
+        if (state.project) renderPreflight(state.project);
         renderDirectPanel();
       });
 
@@ -2885,6 +2958,7 @@
         } else {
           populateRepoSelect();
         }
+        if (state.project) renderPreflight(state.project);
         renderDirectPanel();
       });
 
@@ -2932,11 +3006,7 @@
         renderDirectPanel();
       });
 
-      copyEnvBlockBtn.addEventListener('click', () => {
-        if (!state.project || !state.project.detectedApis.length) return;
-        const lines = state.project.detectedApis.map(a => `${a.name}=${state.userApiKeys[a.name] || 'REPLACE_WITH_YOUR_KEY'}`);
-        copyToClipboard(lines.join('\n'), copyEnvBlockBtn);
-      });
+
 
 
 
@@ -2968,7 +3038,7 @@
             : `Bridge will link "${val}" on GitHub's side. After launching, log into where you bought this domain and add a CNAME record (a simple forwarding note) pointing "${val.split('.')[0]}" → "${user}.github.io".`;
           customDomainHint.classList.remove('hidden');
         } else {
-          customDomainHint.innerHTML = 'Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, Cloudflare, etc.)—Bridge sets up GitHub\'s side, then you\'ll point your domain to it.';
+          customDomainHint.innerHTML = 'Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, or Cloudflare). Bridge sets up GitHub\'s side, then you point your domain to it.';
         }
       });
 
@@ -3036,9 +3106,11 @@
         const liftPrefix = (p.nestedDir && (state.liftNested || state.autoFix)) ? (p.nestedDir + '/') : '';
         const repo = slugifyRepo(repoNameInput.value || p.rootName);
         previewModalTitle.textContent = `preview://${repo}/index.html`;
-        previewFooterNote.textContent = state.autoFix && p.autoFixes.length
-          ? `Self-hosted locally with ${p.autoFixes.length} Auto-Fix repair${p.autoFixes.length > 1 ? 's' : ''} applied.`
-          : 'Self-hosted locally in your browser—CSS, JS, images, and data/ files wired in memory.';
+        previewFooterNote.textContent = p.frameworkHint === 'Vercel'
+          ? 'Frontend preview running locally. Backend /api/ routes activate once deployed on Vercel.'
+          : (state.autoFix && p.autoFixes.length
+              ? `Self-hosted locally with ${p.autoFixes.length} Auto-Fix repair${p.autoFixes.length > 1 ? 's' : ''} applied.`
+              : 'Running locally in your browser with your CSS, JS, images, and data/ files connected.');
 
         // Build virtual filesystem map (relative to index.html's folder so data/ and images/ always resolve)
         const textMap = {};
@@ -3089,7 +3161,7 @@
         }
 
         let htmlDoc = '';
-        if (p.stack === 'build-app') {
+        if (p.hasPackageJson) {
           const pkgJson = textMap['package.json'] || '';
           htmlDoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;background:#fbfbfd;color:#111113;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}.card{max-width:480px;background:#fff;border:1px solid rgba(17,17,19,.08);border-radius:20px;padding:28px}h2{margin:0 0 8px;font-size:19px;letter-spacing:-.02em}p{margin:0 0 14px;font-size:14px;color:#6e6e73;line-height:1.55}pre{margin:0;padding:12px;border-radius:12px;background:#f4f4f6;font-size:12px;overflow:auto}</style></head><body><div class="card"><h2>${escapeHtml(p.frameworkHint || 'Node')} app requires a build step</h2><p>Static HTML/CSS/JS folders run directly in Bridge's instant preview. For ${escapeHtml(p.frameworkHint || 'Node')} projects, push to GitHub and Vercel will run <code>npm run build</code> to give you a live preview URL automatically.</p>${pkgJson ? `<pre>${escapeHtml(pkgJson.slice(0, 400))}</pre>` : ''}</div></body></html>`;
           previewHealthBadge.textContent = 'Build step required';
@@ -3308,7 +3380,7 @@
       closePreviewBtn.addEventListener('click', closeLocalPreview);
       previewLooksGoodBtn.addEventListener('click', () => {
         closeLocalPreview();
-        showToast('Preview verified — ready to publish');
+        showToast('Preview verified. Ready to publish.');
       });
 
       previewModal.addEventListener('click', (e) => {
