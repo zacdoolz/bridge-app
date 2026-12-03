@@ -593,6 +593,28 @@
       transition: all 0.2s ease;
     }
 
+    /* Minimal Liquid Glass Account Popover */
+    .account-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 240px;
+      border-radius: 18px;
+      padding: 14px;
+      z-index: 35;
+      transform-origin: 90% 0%;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.94);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.28s var(--ease-genie);
+    }
+
+    .account-popover.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -618,10 +640,20 @@
 
       <div class="flex items-center gap-2.5">
         <span id="headerStatus" class="text-[12px] text-[#6E6E73] hidden md:inline">Folder → GitHub → Live Website</span>
-        <button id="headerSignInBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer">
-          <span id="headerAuthDot" class="hidden w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
-          <span id="headerSignInLabel">Sign in</span>
-        </button>
+        <div class="relative" id="headerAuthWrap">
+          <button id="headerSignInBtn" type="button" aria-expanded="false" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer">
+            <span id="headerAuthDot" class="hidden w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
+            <span id="headerSignInLabel">Sign in</span>
+          </button>
+          <div id="headerSignOutPopover" class="account-popover liquid-glass" role="dialog" aria-label="Account options">
+            <p id="headerPopoverTitle" class="text-[13px] font-medium text-[#111113] m-0">Would you like to sign out?</p>
+            <p id="headerPopoverSub" class="text-[11.5px] text-[#6E6E73] mt-0.5 mb-3">Signed in as <span class="mono">@user</span></p>
+            <div class="flex items-center gap-2">
+              <button id="confirmHeaderSignOutBtn" type="button" class="btn-primary text-[12px] font-medium px-3.5 py-1.5 rounded-full cursor-pointer flex-1">Sign out</button>
+              <button id="cancelHeaderSignOutBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer">Cancel</button>
+            </div>
+          </div>
+        </div>
         <button id="resetFolderBtn" type="button" class="hidden btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer">
           New folder
         </button>
@@ -764,7 +796,6 @@
                   </div>
                   <div class="flex items-center gap-2">
                     <button id="toggleRawTreeBtn" type="button" class="copy-btn">Raw list</button>
-                    <button id="copyGitignoreBtn" type="button" class="copy-btn">Copy .gitignore</button>
                   </div>
                 </div>
                 <div id="folderTreeContainer" class="space-y-2.5"></div>
@@ -858,9 +889,7 @@
                   <option value="">Sign in with GitHub to see your websites…</option>
                 </select>
 
-                <p class="text-[11.5px] text-[#6E6E73] leading-[1.45]">
-                  Files with the same name are replaced automatically and new ones are added. Anything else already on your site stays untouched.
-                </p>
+
 
                 <!-- Update Scope: Everything vs Specific files -->
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -970,12 +999,15 @@
             </div>
 
             <!-- Launch Button -->
-            <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span id="publishSummaryHint" class="text-[12.5px] text-[#6E6E73]">Creates public repo, uploads files, turns on Pages.</span>
-              <button id="publishNowBtn" type="button" class="btn-primary text-[13.5px] font-medium px-5 py-2.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer shrink-0">
+            <div class="mt-5 space-y-2.5">
+              <p id="updateSafeNote" class="hidden text-[12px] text-[#6E6E73] leading-[1.5] m-0">Files with the same name are replaced automatically and new ones are added. Anything else already on your site stays untouched.</p>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span id="publishSummaryHint" class="text-[12.5px] text-[#6E6E73]">Creates public repo, uploads files, turns on Pages.</span>
+                <button id="publishNowBtn" type="button" class="btn-primary text-[13.5px] font-medium px-5 py-2.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer shrink-0">
                 <span id="publishBtnLabel">Publish to GitHub</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </button>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1027,12 +1059,13 @@
                 <!-- Step-by-step Vercel Launch Coach (shown only on brand-new Vercel launches, never on updates) -->
                 <div id="successVercelCoach" class="hidden mt-4 pt-4 border-t border-[rgba(17,17,19,0.08)] space-y-3">
                   <div>
-                    <p class="text-[13px] font-medium text-[#111113]">Finish launching on Vercel (30 seconds)</p>
+                    <p class="text-[13px] font-medium text-[#111113]">Finish launching on Vercel (takes about 30 seconds)</p>
                     <p class="text-[12px] text-[#6E6E73] mt-0.5 leading-[1.5]">Click <strong>Deploy on Vercel</strong> above (your new GitHub repo is already pre-selected). On that Vercel screen:</p>
                   </div>
-                  <ol class="text-[12px] text-[#6E6E73] space-y-1.5 pl-4 m-0 list-decimal leading-[1.5]">
+                  <ol class="text-[12px] text-[#6E6E73] space-y-1.5 pl-4 m-0 list-decimal leading-[1.55]">
                     <li>Leave <strong>Project Name</strong>, <strong>Root Directory (<span class="mono">./</span>)</strong>, and <strong>Preset (<span class="mono">Other</span>)</strong> as they are.</li>
-                    <li id="vercelEnvStepLi">Under <strong>Environment Variables</strong>, add the keys below (keep <strong>Production &amp; Preview</strong> checked), then click <strong>Deploy</strong>.</li>
+                    <li id="vercelEnvStepLi">Click the <strong>Environment Variables</strong> dropdown. For each item below, paste the copied name into <strong>Key</strong>, grab your real secret key via <strong>Get key</strong> and paste it into <strong>Value</strong>, and leave the <strong>Environments</strong> dropdown on its default (<strong>Production and Preview</strong>).</li>
+                    <li>Click <strong>Deploy</strong>. Vercel will launch your site and give you your live link in about 20 seconds.</li>
                   </ol>
                   <div id="vercelCoachKeysList" class="space-y-1.5"></div>
                 </div>
@@ -1187,7 +1220,6 @@
       const treeDrawer = document.getElementById('treeDrawer');
       const folderTreeContainer = document.getElementById('folderTreeContainer');
       const toggleRawTreeBtn = document.getElementById('toggleRawTreeBtn');
-      const copyGitignoreBtn = document.getElementById('copyGitignoreBtn');
       const preflightList = document.getElementById('preflightList');
       const apiNoticeCard = document.getElementById('apiNoticeCard');
       const toast = document.getElementById('toast');
@@ -1196,6 +1228,12 @@
       const headerSignInBtn = document.getElementById('headerSignInBtn');
       const headerSignInLabel = document.getElementById('headerSignInLabel');
       const headerAuthDot = document.getElementById('headerAuthDot');
+      const headerAuthWrap = document.getElementById('headerAuthWrap');
+      const headerSignOutPopover = document.getElementById('headerSignOutPopover');
+      const headerPopoverSub = document.getElementById('headerPopoverSub');
+      const confirmHeaderSignOutBtn = document.getElementById('confirmHeaderSignOutBtn');
+      const cancelHeaderSignOutBtn = document.getElementById('cancelHeaderSignOutBtn');
+      const updateSafeNote = document.getElementById('updateSafeNote');
       const destNewBtn = document.getElementById('destNewBtn');
       const destUpdateBtn = document.getElementById('destUpdateBtn');
       const existingRepoPanel = document.getElementById('existingRepoPanel');
@@ -1715,11 +1753,20 @@
         const user = (state.githubUser || 'your-username').trim();
         const repo = slugifyRepo(state.repoName || state.project.rootName);
         const cleanDomain = (state.customDomain || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-        const url = !state.enablePages
-          ? `https://${repo}.vercel.app`
-          : (cleanDomain ? `https://${cleanDomain}` : `https://${user}.github.io/${repo}/`);
-        liveUrlPreview.textContent = url;
-
+        if (!state.enablePages) {
+          liveUrlPreview.textContent = state.destMode === 'update'
+            ? 'Your existing Vercel live link'
+            : 'Assigned by Vercel on launch';
+          liveUrlPreview.classList.add('text-[#6E6E73]');
+          liveUrlPreview.classList.remove('text-[#111113]');
+          copyLiveUrlBtn.classList.add('hidden');
+        } else {
+          const url = cleanDomain ? `https://${cleanDomain}` : `https://${user}.github.io/${repo}/`;
+          liveUrlPreview.textContent = url;
+          liveUrlPreview.classList.remove('text-[#6E6E73]');
+          liveUrlPreview.classList.add('text-[#111113]');
+          copyLiveUrlBtn.classList.remove('hidden');
+        }
       }
 
       function renderFolderTree(project) {
@@ -2001,6 +2048,7 @@
         destNewBtn.setAttribute('aria-pressed', isUpdate ? 'false' : 'true');
         destUpdateBtn.setAttribute('aria-pressed', isUpdate ? 'true' : 'false');
         existingRepoPanel.classList.toggle('hidden', !isUpdate);
+        updateSafeNote.classList.toggle('hidden', !isUpdate);
         scopeAllRadio.checked = state.updateScope === 'all';
         scopeSelectedRadio.checked = state.updateScope === 'selected';
         filePickerWrap.classList.toggle('hidden', !(isUpdate && state.updateScope === 'selected'));
@@ -2345,11 +2393,7 @@
         renderFolderTree(state.project);
       });
 
-      // Copy .gitignore
-      copyGitignoreBtn.addEventListener('click', () => {
-        if (!state.project) return;
-        copyToClipboard(buildGitignore(state.project), copyGitignoreBtn);
-      });
+
 
       // Live username & repo inputs
       githubUserInput.addEventListener('input', (e) => {
@@ -2452,10 +2496,6 @@
 
       function handleGitHubSignIn(opts) {
         if (state.authMode === 'live' && hasBackendOrigin()) {
-          // Open OAuth in a centered popup so any dropped folder stays untouched in memory
-          const w = 540, h = 680;
-          const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
-          const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
           const qs = new URLSearchParams();
           if (state.rememberDevice) qs.set('remember', '1');
           if (opts && opts.selectAccount) {
@@ -2464,21 +2504,44 @@
             qs.set('login', opts.loginHint);
           }
           const loginUrl = '/api/auth/login' + (qs.toString() ? '?' + qs.toString() : '');
-          const popup = window.open(loginUrl, 'bridge-gh-auth', `width=${w},height=${h},left=${left},top=${top}`);
-          if (popup) {
-            githubSignInLabel.textContent = 'Waiting for GitHub…';
-            githubSignInBtn.disabled = true;
-            const poll = setInterval(() => {
-              if (popup.closed) {
-                clearInterval(poll);
-                githubSignInLabel.textContent = 'Sign in with GitHub';
-                githubSignInBtn.disabled = false;
-                checkOAuthSession();
-              }
-            }, 400);
-            return;
+
+          // On mobile / touch browsers, use a direct redirect (popups are frequently blocked)
+          const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+          if (!isTouch && state.project) {
+            const w = 540, h = 680;
+            const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
+            const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
+            let popup = null;
+            try {
+              popup = window.open(loginUrl, 'bridge-gh-auth', `width=${w},height=${h},left=${left},top=${top}`);
+            } catch (_) {}
+
+            if (popup && !popup.closed && typeof popup.closed !== 'undefined') {
+              try { popup.focus(); } catch (_) {}
+              githubSignInLabel.textContent = 'Waiting for GitHub…';
+              githubSignInBtn.disabled = true;
+
+              // Detect browsers (like Dia/Brave) that return a handle then immediately block/suppress the popup
+              const openedAt = Date.now();
+              const poll = setInterval(() => {
+                if (popup.closed) {
+                  clearInterval(poll);
+                  const elapsed = Date.now() - openedAt;
+                  githubSignInLabel.textContent = state.lastSignedInUser ? `Continue as @${state.lastSignedInUser}` : 'Sign in with GitHub';
+                  githubSignInBtn.disabled = false;
+                  if (elapsed < 700) {
+                    // Popup was blocked immediately; redirect seamlessly in the same tab
+                    window.location.href = loginUrl;
+                  } else {
+                    checkOAuthSession();
+                  }
+                }
+              }, 300);
+              return;
+            }
           }
-          // Fallback if popups are blocked
+
+          // Clean direct redirect when no folder is loaded yet, on mobile, or if popups are blocked
           githubSignInLabel.textContent = 'Redirecting to GitHub…';
           githubSignInBtn.disabled = true;
           window.location.href = loginUrl;
@@ -2598,7 +2661,7 @@
           vercelEnvStepLi.innerHTML = 'No secret keys needed. Just click <strong>Deploy</strong> and Vercel will give you your live URL in about 20 seconds.';
           vercelCoachKeysList.innerHTML = '';
         } else {
-          vercelEnvStepLi.innerHTML = 'Under <strong>Environment Variables</strong>, add these exact Key names with your own values (leave <strong>Production &amp; Preview</strong> checked), then click <strong>Deploy</strong>:';
+          vercelEnvStepLi.innerHTML = 'Click the <strong>Environment Variables</strong> dropdown. For each item below, paste the copied name into <strong>Key</strong>, grab your real API or secret key via <strong>Get key</strong> and paste it into <strong>Value</strong>, and leave the <strong>Environments</strong> dropdown on its default (<strong>Production and Preview</strong>).';
           vercelCoachKeysList.innerHTML = keys.map((k, idx) => {
             const getLink = k.url
               ? `<a href="${escapeHtml(k.url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] text-[#6E6E73] hover:text-[#0071E3] no-underline shrink-0">Get key ↗</a>`
@@ -2786,9 +2849,8 @@
             setProgress(100, 'Preview complete');
 
             const repoUrl = `https://github.com/${owner}/${repo}`;
-            const liveSiteUrl = state.enablePages
-              ? (cleanCustomDomain ? `https://${cleanCustomDomain}` : pagesUrl)
-              : `https://${repo}.vercel.app`;
+            const hasDeterministicUrl = Boolean(state.enablePages);
+            const liveSiteUrl = cleanCustomDomain ? `https://${cleanCustomDomain}` : pagesUrl;
             const showVercel = !isUpdateMode && (!state.enablePages || p.hasSecretApis || p.stack === 'build-app');
 
             successRepoLink.href = repoUrl;
@@ -2800,16 +2862,18 @@
             if (isUpdateMode) {
               successLiveLink.href = liveSiteUrl;
               successLiveLink.querySelector('span').textContent = 'Open live site';
-              successLiveLink.classList.remove('hidden');
+              successLiveLink.classList.toggle('hidden', !hasDeterministicUrl);
+              copySuccessUrlBtn.classList.toggle('hidden', !hasDeterministicUrl);
               publishSuccessSubtitle.textContent = `Preview complete. Updated ${filesToUpload.length} file${filesToUpload.length === 1 ? '' : 's'} in ${owner}/${repo}. Your existing live site and settings stay intact.`;
             } else if (showVercel) {
-              successLiveLink.href = liveSiteUrl;
               successLiveLink.classList.add('hidden');
-              publishSuccessSubtitle.textContent = `Preview complete. Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Follow the 2 steps below to launch on Vercel.`;
+              copySuccessUrlBtn.classList.add('hidden');
+              publishSuccessSubtitle.textContent = `Preview complete. Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Click Deploy on Vercel below to get your unique live URL.`;
             } else {
               successLiveLink.href = liveSiteUrl;
               successLiveLink.querySelector('span').textContent = 'Open live site';
               successLiveLink.classList.remove('hidden');
+              copySuccessUrlBtn.classList.remove('hidden');
               publishSuccessSubtitle.textContent = `Preview complete for ${filesToUpload.length} files${state.autoFix && p.autoFixes.length ? ` (${p.autoFixes.length} auto-fixes applied)` : ''}.`;
             }
             renderSuccessVercelCoach(p, showVercel);
@@ -2895,9 +2959,8 @@
             setProgress(100, 'Published');
 
             const repoUrl = `https://github.com/${owner}/${repo}`;
-            const liveSiteUrl = state.enablePages
-              ? (cleanCustomDomain ? `https://${cleanCustomDomain}` : pagesUrl)
-              : `https://${repo}.vercel.app`;
+            const hasDeterministicUrl = Boolean(state.enablePages);
+            const liveSiteUrl = cleanCustomDomain ? `https://${cleanCustomDomain}` : pagesUrl;
             const showVercel = !isUpdateMode && (!state.enablePages || p.hasSecretApis || p.stack === 'build-app');
 
             successRepoLink.href = repoUrl;
@@ -2909,16 +2972,18 @@
             if (isUpdateMode) {
               successLiveLink.href = liveSiteUrl;
               successLiveLink.querySelector('span').textContent = 'Open live site';
-              successLiveLink.classList.remove('hidden');
-              publishSuccessSubtitle.textContent = `Updated ${filesToUpload.length} file${filesToUpload.length === 1 ? '' : 's'} in ${owner}/${repo}. Your live site will refresh automatically in ~20 seconds with all existing settings intact.`;
+              successLiveLink.classList.toggle('hidden', !hasDeterministicUrl);
+              copySuccessUrlBtn.classList.toggle('hidden', !hasDeterministicUrl);
+              publishSuccessSubtitle.textContent = `Updated ${filesToUpload.length} file${filesToUpload.length === 1 ? '' : 's'} in ${owner}/${repo}. Your live site will refresh automatically in about 20 seconds with all existing settings intact.`;
             } else if (showVercel) {
-              successLiveLink.href = liveSiteUrl;
               successLiveLink.classList.add('hidden');
-              publishSuccessSubtitle.textContent = `Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Follow the 2 quick steps below to launch on Vercel.`;
+              copySuccessUrlBtn.classList.add('hidden');
+              publishSuccessSubtitle.textContent = `Uploaded ${filesToUpload.length} files to ${owner}/${repo} with secrets kept out of GitHub. Click Deploy on Vercel below and Vercel will assign your unique live URL.`;
             } else {
               successLiveLink.href = liveSiteUrl;
               successLiveLink.querySelector('span').textContent = 'Open live site';
               successLiveLink.classList.remove('hidden');
+              copySuccessUrlBtn.classList.remove('hidden');
               publishSuccessSubtitle.textContent = `Uploaded ${filesToUpload.length} files to ${owner}/${repo}. GitHub Pages is building now and usually goes live in 30 to 60 seconds.`;
             }
             renderSuccessVercelCoach(p, showVercel);
@@ -2968,12 +3033,35 @@
       });
       signOutBtn.addEventListener('click', handleSignOut);
 
-      headerSignInBtn.addEventListener('click', () => {
+      function closeHeaderPopover() {
+        headerSignOutPopover.classList.remove('is-open');
+        headerSignInBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      headerSignInBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         if (state.connectedUser) {
-          handleSignOut();
+          headerPopoverSub.innerHTML = `Signed in as <span class="mono">@${escapeHtml(state.connectedUser)}</span>`;
+          const isOpen = headerSignOutPopover.classList.toggle('is-open');
+          headerSignInBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         } else {
           handleGitHubSignIn();
         }
+      });
+
+      confirmHeaderSignOutBtn.addEventListener('click', () => {
+        closeHeaderPopover();
+        handleSignOut();
+      });
+
+      cancelHeaderSignOutBtn.addEventListener('click', closeHeaderPopover);
+
+      document.addEventListener('click', (e) => {
+        if (!headerAuthWrap.contains(e.target)) closeHeaderPopover();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeHeaderPopover();
       });
 
       window.addEventListener('message', (event) => {
@@ -2997,6 +3085,7 @@
           repoNameInput.value = state.repoName;
           updateLiveUrl();
         }
+        updateLiveUrl();
         if (state.project) renderPreflight(state.project);
         renderDirectPanel();
       });
@@ -3008,6 +3097,7 @@
         } else {
           populateRepoSelect();
         }
+        updateLiveUrl();
         if (state.project) renderPreflight(state.project);
         renderDirectPanel();
       });
