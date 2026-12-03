@@ -44,11 +44,13 @@ export default async function handler(req, res) {
     return res.status(401).send(tokenData.error_description || 'Could not complete GitHub sign-in.');
   }
 
+  const remember30Days = String(state).endsWith('.1');
+  const maxAge = remember30Days ? 2592000 : 28800; // 30 days vs 8 hours
   const isProd = appUrl.startsWith('https://');
   const secureFlag = isProd ? 'Secure; ' : '';
 
   res.setHeader('Set-Cookie', [
-    `bridge_gh_token=${encodeURIComponent(tokenData.access_token)}; Path=/; HttpOnly; SameSite=Lax; ${secureFlag}Max-Age=28800`,
+    `bridge_gh_token=${encodeURIComponent(tokenData.access_token)}; Path=/; HttpOnly; SameSite=Lax; ${secureFlag}Max-Age=${maxAge}`,
     `bridge_oauth_state=; Path=/; HttpOnly; SameSite=Lax; ${secureFlag}Max-Age=0`
   ]);
 
