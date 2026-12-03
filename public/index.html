@@ -921,6 +921,15 @@
             <div class="mt-4 pt-4 border-t border-[rgba(17,17,19,0.06)] space-y-3">
 
               <div id="hostingChoiceWrap">
+                <div id="vercelOnlyBanner" class="hidden rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] p-4">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <p class="text-[13px] font-medium text-[#111113]">Launching free on Vercel</p>
+                    <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Required for this app</span>
+                  </div>
+                  <p id="vercelOnlyReason" class="text-[12px] text-[#6E6E73] leading-[1.5] m-0"></p>
+                </div>
+
+                <div id="hostingChoiceCards">
                 <p class="text-[13px] font-medium text-[#111113] mb-2">Where should your website go live?</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button id="hostGithubBtn" type="button" class="choice-card" aria-pressed="true">
@@ -947,6 +956,7 @@
                       </div>
                     </div>
                   </button>
+                </div>
                 </div>
                 <p id="enablePagesDesc" class="text-[11.5px] text-[#6E6E73] mt-2"></p>
 
@@ -1231,6 +1241,9 @@
       const hostVercelBtn = document.getElementById('hostVercelBtn');
       const hostGithubRec = document.getElementById('hostGithubRec');
       const hostVercelRec = document.getElementById('hostVercelRec');
+      const vercelOnlyBanner = document.getElementById('vercelOnlyBanner');
+      const vercelOnlyReason = document.getElementById('vercelOnlyReason');
+      const hostingChoiceCards = document.getElementById('hostingChoiceCards');
       const rememberDeviceCheck = document.getElementById('rememberDeviceCheck');
       const customDomainRow = document.getElementById('customDomainRow');
       const customDomainInput = document.getElementById('customDomainInput');
@@ -1930,19 +1943,26 @@
           `).join('');
         }
 
-        const preferVercel = p.hasSecretApis || p.stack === 'build-app';
-        hostGithubRec.classList.toggle('hidden', preferVercel);
-        hostVercelRec.classList.toggle('hidden', !preferVercel);
-        hostGithubBtn.setAttribute('aria-pressed', state.enablePages ? 'true' : 'false');
-        hostVercelBtn.setAttribute('aria-pressed', state.enablePages ? 'false' : 'true');
-        hostingChoiceWrap.classList.toggle('hidden', state.destMode === 'update');
-        customDomainRow.classList.toggle('hidden', !state.enablePages);
+        const requiresVercel = p.hasSecretApis || p.stack === 'build-app';
+        if (requiresVercel) state.enablePages = false;
 
-        enablePagesDesc.textContent = p.hasSecretApis
-          ? 'We picked Vercel because your folder uses secret API keys that need to stay hidden from visitors.'
-          : (p.stack === 'build-app'
-              ? `We picked Vercel because ${p.frameworkHint || 'this'} apps need an automatic build step before going live.`
-              : '');
+        hostingChoiceWrap.classList.toggle('hidden', state.destMode === 'update');
+        vercelOnlyBanner.classList.toggle('hidden', !requiresVercel);
+        hostingChoiceCards.classList.toggle('hidden', requiresVercel);
+
+        if (requiresVercel) {
+          vercelOnlyReason.textContent = p.hasSecretApis
+            ? 'This app uses private API keys or backend code, so it cannot run on static GitHub Pages. Bridge will save your code safely to GitHub first, then open a 1-click link to launch it free on Vercel.'
+            : `This ${p.frameworkHint || 'web'} app needs an automatic build step that static GitHub Pages cannot run. Bridge will save your code to GitHub first, then open a 1-click link to launch it free on Vercel.`;
+          enablePagesDesc.textContent = '';
+        } else {
+          hostGithubRec.classList.remove('hidden');
+          hostVercelRec.classList.add('hidden');
+          hostGithubBtn.setAttribute('aria-pressed', state.enablePages ? 'true' : 'false');
+          hostVercelBtn.setAttribute('aria-pressed', state.enablePages ? 'false' : 'true');
+          enablePagesDesc.textContent = '';
+        }
+        customDomainRow.classList.toggle('hidden', !state.enablePages);
 
         sampleNoticeBar.classList.toggle('hidden', !state.isSample);
 
