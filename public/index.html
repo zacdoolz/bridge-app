@@ -122,66 +122,55 @@
       transform: translateY(-2px) scale(1.04);
     }
 
-    /* Genie-effect collapse & reveal (used sparingly) */
+    /* Smooth GPU-composited transitions (no filter:blur flicker or layout jitter) */
     @keyframes genieOut {
       0% {
         opacity: 1;
-        transform: translateY(0) scaleX(1) scaleY(1);
-        filter: blur(0px);
-      }
-      55% {
-        opacity: 0.65;
-        transform: translateY(-18px) scaleX(0.76) scaleY(0.55);
-        filter: blur(2px);
+        transform: translate3d(0, 0, 0) scale(1);
       }
       100% {
         opacity: 0;
-        transform: translateY(-34px) scaleX(0.42) scaleY(0.16);
-        filter: blur(5px);
+        transform: translate3d(0, -10px, 0) scale(0.97);
       }
     }
 
     @keyframes genieIn {
       0% {
         opacity: 0;
-        transform: translateY(-14px) scaleX(0.92) scaleY(0.88);
-        filter: blur(4px);
+        transform: translate3d(0, 10px, 0) scale(0.985);
       }
       100% {
         opacity: 1;
-        transform: translateY(0) scaleX(1) scaleY(1);
-        filter: blur(0px);
+        transform: translate3d(0, 0, 0) scale(1);
       }
     }
 
     .genie-leaving {
       transform-origin: 50% 0%;
-      animation: genieOut 0.42s var(--ease-genie) forwards;
+      will-change: transform, opacity;
+      animation: genieOut 0.22s var(--ease-liquid) forwards;
       pointer-events: none;
     }
 
     .genie-entering {
       transform-origin: 50% 0%;
-      animation: genieIn 0.52s var(--ease-genie) forwards;
+      will-change: transform, opacity;
+      animation: genieIn 0.34s var(--ease-liquid) forwards;
     }
 
-    /* Genie drawer for folder tree inspection */
+    /* Smooth drawer for What's inside */
     .genie-drawer {
       display: grid;
       grid-template-rows: 0fr;
       opacity: 0;
-      transform: scaleX(0.95) translateY(-6px);
-      transform-origin: 50% 0%;
       transition:
-        grid-template-rows 0.42s var(--ease-genie),
-        opacity 0.32s ease,
-        transform 0.42s var(--ease-genie);
+        grid-template-rows 0.3s var(--ease-liquid),
+        opacity 0.24s ease;
     }
 
     .genie-drawer.is-open {
       grid-template-rows: 1fr;
       opacity: 1;
-      transform: scaleX(1) translateY(0);
     }
 
     .genie-drawer-inner {
@@ -2208,8 +2197,8 @@
             resetFolderBtn.classList.remove('hidden');
             state.view = 'workspace';
             renderWorkspace();
-            setTimeout(() => workspaceView.classList.remove('genie-entering'), 540);
-          }, 340);
+            setTimeout(() => workspaceView.classList.remove('genie-entering'), 360);
+          }, 210);
         } else {
           renderWorkspace();
         }
@@ -2227,8 +2216,8 @@
           state.view = 'landing';
           state.project = null;
           folderInput.value = '';
-          setTimeout(() => landingView.classList.remove('genie-entering'), 540);
-        }, 300);
+          setTimeout(() => landingView.classList.remove('genie-entering'), 360);
+        }, 210);
       }
 
       // ---------- File & Folder Ingestion ----------
@@ -2494,7 +2483,88 @@
         renderAuthState();
       }
 
-      function handleGitHubSignIn(opts) {
+      // ---------- Persist dropped folder across OAuth redirect via IndexedDB ----------
+      function openBridgeDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) { reject(new Error('No IDB')); return; }
+          const req = indexedDB.open('bridge_temp_store', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function savePendingProjectForRedirect() {
+        if (!state.project) return;
+        try {
+          const p = state.project;
+          const serializedFiles = p.activeFiles.map(f => ({
+            path: f.path,
+            size: f.size,
+            content: f.content || '',
+            fileObj: f.fileObj || null
+          }));
+          const payload = {
+            rootName: p.rootName,
+            isSample: state.isSample,
+            repoName: state.repoName,
+            destMode: state.destMode,
+            customDomain: state.customDomain,
+            autoFix: state.autoFix,
+            enablePages: state.enablePages,
+            files: serializedFiles,
+            savedAt: Date.now()
+          };
+          const db = await openBridgeDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('drafts', 'readwrite');
+            tx.objectStore('drafts').put(payload, 'pending_project');
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      }
+
+      async function restorePendingProjectIfAny() {
+        try {
+          const db = await openBridgeDB();
+          const payload = await new Promise((resolve, reject) => {
+            const tx = db.transaction('drafts', 'readonly');
+            const getReq = tx.objectStore('drafts').get('pending_project');
+            getReq.onsuccess = () => resolve(getReq.result);
+            getReq.onerror = () => reject(getReq.error);
+          });
+          // Clear it immediately after reading
+          const delTx = db.transaction('drafts', 'readwrite');
+          delTx.objectStore('drafts').delete('pending_project');
+
+          if (!payload || !Array.isArray(payload.files) || payload.files.length === 0) return;
+          // Ignore stale drafts older than 30 minutes
+          if (Date.now() - (payload.savedAt || 0) > 30 * 60 * 1000) return;
+
+          const analyzed = analyzeProject(payload.rootName, payload.files);
+          state.project = analyzed;
+          state.isSample = Boolean(payload.isSample);
+          state.repoName = payload.repoName || slugifyRepo(analyzed.rootName);
+          state.destMode = payload.destMode || 'new';
+          state.customDomain = payload.customDomain || '';
+          state.autoFix = payload.autoFix !== undefined ? payload.autoFix : true;
+          state.enablePages = payload.enablePages !== undefined ? payload.enablePages : (analyzed.stack !== 'build-app' && !analyzed.hasSecretApis);
+          state.selectedFilePaths = new Set(analyzed.activeFiles.map(f => f.path));
+
+          landingView.classList.add('hidden');
+          workspaceView.classList.remove('hidden');
+          resetFolderBtn.classList.remove('hidden');
+          state.view = 'workspace';
+          if (customDomainInput) customDomainInput.value = state.customDomain;
+          renderWorkspace();
+        } catch (_) {}
+      }
+
+      async function handleGitHubSignIn(opts) {
         if (state.authMode === 'live' && hasBackendOrigin()) {
           const qs = new URLSearchParams();
           if (state.rememberDevice) qs.set('remember', '1');
@@ -2505,45 +2575,9 @@
           }
           const loginUrl = '/api/auth/login' + (qs.toString() ? '?' + qs.toString() : '');
 
-          // On mobile / touch browsers, use a direct redirect (popups are frequently blocked)
-          const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-          if (!isTouch && state.project) {
-            const w = 540, h = 680;
-            const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
-            const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
-            let popup = null;
-            try {
-              popup = window.open(loginUrl, 'bridge-gh-auth', `width=${w},height=${h},left=${left},top=${top}`);
-            } catch (_) {}
-
-            if (popup && !popup.closed && typeof popup.closed !== 'undefined') {
-              try { popup.focus(); } catch (_) {}
-              githubSignInLabel.textContent = 'Waiting for GitHub…';
-              githubSignInBtn.disabled = true;
-
-              // Detect browsers (like Dia/Brave) that return a handle then immediately block/suppress the popup
-              const openedAt = Date.now();
-              const poll = setInterval(() => {
-                if (popup.closed) {
-                  clearInterval(poll);
-                  const elapsed = Date.now() - openedAt;
-                  githubSignInLabel.textContent = state.lastSignedInUser ? `Continue as @${state.lastSignedInUser}` : 'Sign in with GitHub';
-                  githubSignInBtn.disabled = false;
-                  if (elapsed < 700) {
-                    // Popup was blocked immediately; redirect seamlessly in the same tab
-                    window.location.href = loginUrl;
-                  } else {
-                    checkOAuthSession();
-                  }
-                }
-              }, 300);
-              return;
-            }
-          }
-
-          // Clean direct redirect when no folder is loaded yet, on mobile, or if popups are blocked
-          githubSignInLabel.textContent = 'Redirecting to GitHub…';
+          githubSignInLabel.textContent = 'Opening GitHub…';
           githubSignInBtn.disabled = true;
+          await savePendingProjectForRedirect();
           window.location.href = loginUrl;
           return;
         }
@@ -3537,8 +3571,8 @@
         previewViewport.style.width = '390px';
       });
 
-      // Check existing OAuth session on load
-      checkOAuthSession();
+      // Restore any folder held across GitHub sign-in redirect, and check OAuth session
+      restorePendingProjectIfAny().then(() => checkOAuthSession());
     })();
   </script>
 </body>
