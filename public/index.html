@@ -709,8 +709,7 @@
           aria-label="Drop a project folder here or click to select a folder"
           class="dropzone liquid-glass rounded-[28px] p-10 sm:p-14 text-center cursor-pointer select-none"
         >
-          <input id="zipInput" type="file" class="hidden">
-          <input id="folderInput" type="file" webkitdirectory directory multiple class="hidden">
+
 
           <div class="drop-icon-wrap w-14 h-14 mx-auto mb-5 rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] flex items-center justify-center text-[#111113] transition-all duration-300">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -727,15 +726,25 @@
             Works straight from your phone or computer. No unzipping needed.
           </p>
 
-          <div class="flex flex-wrap items-center justify-center gap-2.5">
-            <button id="selectZipBtn" type="button" class="btn-primary text-[13.5px] font-medium px-5 py-2.5 rounded-full cursor-pointer">
-              Choose .zip file
+          <div class="relative inline-block">
+            <button id="chooseUploadBtn" type="button" class="btn-primary text-[13.5px] font-medium px-6 py-2.5 rounded-full cursor-pointer inline-flex items-center gap-2">
+              <span>Choose .zip or folder</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </button>
-            <button id="selectFolderBtn" type="button" class="btn-ghost text-[13.5px] font-medium px-5 py-2.5 rounded-full cursor-pointer">
-              Choose folder
-            </button>
+            <div id="uploadTypeMenu" class="hidden absolute left-1/2 -translate-x-1/2 mt-2 w-52 rounded-2xl bg-white/95 backdrop-blur-xl border border-[rgba(17,17,19,0.1)] shadow-lg p-1.5 z-30 text-left">
+              <button id="selectZipBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl text-[13px] font-medium text-[#111113] hover:bg-[#F4F4F6] transition-colors cursor-pointer flex items-center justify-between">
+                <span>Upload a .zip file</span>
+                <span class="mono text-[11px] text-[#6E6E73]">.zip</span>
+              </button>
+              <button id="selectFolderBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl text-[13px] font-medium text-[#111113] hover:bg-[#F4F4F6] transition-colors cursor-pointer flex items-center justify-between">
+                <span>Upload a folder</span>
+                <span class="mono text-[11px] text-[#6E6E73]">dir</span>
+              </button>
+            </div>
           </div>
         </div>
+        <input id="zipInput" type="file" class="hidden">
+        <input id="folderInput" type="file" webkitdirectory directory multiple class="hidden">
 
         <!-- Track 2: Neon-style Coding Agent Prompt -->
         <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white/80 border border-[rgba(17,17,19,0.07)] px-4 py-3">
@@ -2503,9 +2512,37 @@
       const selectZipBtn = document.getElementById('selectZipBtn');
       const copyAgentPromptBtn = document.getElementById('copyAgentPromptBtn');
 
+      const chooseUploadBtn = document.getElementById('chooseUploadBtn');
+      const uploadTypeMenu = document.getElementById('uploadTypeMenu');
+
+      function closeUploadMenu() {
+        if (uploadTypeMenu) uploadTypeMenu.classList.add('hidden');
+      }
+
+      if (chooseUploadBtn) {
+        chooseUploadBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+          if (isMobile && zipInput) {
+            zipInput.click();
+            return;
+          }
+          if (uploadTypeMenu) uploadTypeMenu.classList.toggle('hidden');
+        });
+      }
+
+      document.addEventListener('click', (e) => {
+        if (uploadTypeMenu && !uploadTypeMenu.classList.contains('hidden')) {
+          if (!uploadTypeMenu.contains(e.target) && e.target !== chooseUploadBtn) {
+            closeUploadMenu();
+          }
+        }
+      });
+
       if (selectZipBtn && zipInput) {
         selectZipBtn.addEventListener('click', (e) => {
           e.stopPropagation();
+          closeUploadMenu();
           zipInput.click();
         });
         zipInput.addEventListener('change', (e) => {
@@ -2526,10 +2563,21 @@
       // ---------- Event Listeners ----------
       selectFolderBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        closeUploadMenu();
         folderInput.click();
       });
 
-      dropzone.addEventListener('click', () => { const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent); (isMobile && zipInput ? zipInput : folderInput).click(); });
+      dropzone.addEventListener('click', (e) => {
+        if (uploadTypeMenu && uploadTypeMenu.contains(e.target)) return;
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        if (isMobile && zipInput) {
+          zipInput.click();
+        } else if (uploadTypeMenu) {
+          uploadTypeMenu.classList.toggle('hidden');
+        } else {
+          folderInput.click();
+        }
+      });
       dropzone.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -3838,6 +3886,9 @@
         const p = state.project;
         const shouldShow = Boolean(state.vercelClaimReady && p && state.destMode === 'new' && (p.hasSecretApis || p.stack === 'build-app' || !state.enablePages));
         directVercelClaimCard.classList.toggle('hidden', !shouldShow);
+        if (typeof vercelOnlyBanner !== 'undefined' && vercelOnlyBanner && shouldShow) {
+          vercelOnlyBanner.classList.add('hidden');
+        }
         if (githubLaunchActionWrap) {
           githubLaunchActionWrap.classList.toggle('hidden', shouldShow && !showGithubFallback);
         }
