@@ -1064,35 +1064,36 @@
               </div>
             </div>
 
-            <!-- Track 1: Direct Vercel Claim Launch (auto-enabled when VERCEL_TOKEN + VERCEL_TEAM_ID are set) -->
+            <!-- Track 1: 1-Click GitHub + Vercel Launch -->
             <div id="directVercelClaimCard" class="hidden mt-4 rounded-2xl bg-[#FBFBFD] border border-[rgba(0,113,227,0.22)] p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p class="text-[13.5px] font-medium text-[#111113] m-0">Instant launch on Vercel (no GitHub needed)</p>
-                  <p class="text-[12px] text-[#6E6E73] m-0 mt-0.5 leading-[1.5]">Bridge deploys your app straight to a verified live URL and gives you a 1-click Claim button to move it into your Vercel account.</p>
+                  <p class="text-[13.5px] font-medium text-[#111113] m-0">Launch on GitHub &amp; Vercel in one click</p>
+                  <p class="text-[12px] text-[#6E6E73] m-0 mt-0.5 leading-[1.5]">Bridge saves your clean code to GitHub, sends your secret keys straight to Vercel, and gives you a verified live URL.</p>
                 </div>
-                <span class="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-[rgba(0,113,227,0.1)] text-[#0071E3] shrink-0">1-click claim</span>
+                <span class="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-[rgba(0,113,227,0.1)] text-[#0071E3] shrink-0">1-click launch</span>
               </div>
               <div id="directClaimEnvInputs" class="hidden space-y-2"></div>
               <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                <span id="directClaimHint" class="text-[11.5px] text-[#6E6E73]">Secrets are sent straight to Vercel and never stored by Bridge.</span>
+                <span id="directClaimHint" class="text-[11.5px] text-[#6E6E73]">Secrets go straight to Vercel and never touch GitHub or Bridge.</span>
                 <button id="directVercelClaimBtn" type="button" class="btn-primary text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer shrink-0">
-                  <span id="directVercelClaimBtnLabel">Launch &amp; claim on Vercel</span>
+                  <span id="directVercelClaimBtnLabel">Launch website</span>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </button>
               </div>
               <div id="directClaimResult" class="hidden rounded-xl bg-white border border-[rgba(17,17,19,0.08)] p-3.5 space-y-2.5">
-                <p class="text-[13px] font-medium text-[#111113] m-0">Your app is live on Vercel</p>
+                <p class="text-[13px] font-medium text-[#111113] m-0">Your website is live</p>
                 <div class="flex flex-wrap items-center gap-2">
                   <a id="directClaimLiveUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">Open live site</a>
-                  <a id="directClaimTransferUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">Claim on Vercel</a>
+                  <a id="directClaimTransferUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">Save to my Vercel account</a>
+                  <a id="directClaimRepoUrl" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-ghost text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">View on GitHub</a>
                   <button id="directClaimCopyUrlBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer">Copy URL</button>
                 </div>
-                <p class="text-[11.5px] text-[#6E6E73] m-0">Click <strong>Claim on Vercel</strong> within 24 hours to transfer ownership permanently to your Vercel account.</p>
+                <p id="directClaimAccountNote" class="text-[11.5px] text-[#6E6E73] m-0 leading-[1.5]">Your code is saved on GitHub and live now. Click <strong>Save to my Vercel account</strong> within 24 hours to move it into your own free Vercel dashboard permanently. Check the top-right avatar on Vercel to make sure it's the right account before clicking Transfer.</p>
               </div>
               <p id="directClaimError" class="hidden text-[12px] text-[#B91C1C] m-0"></p>
               <div class="pt-1 border-t border-[rgba(17,17,19,0.06)]">
-                <button id="toggleGithubFallbackBtn" type="button" class="text-[11.5px] text-[#6E6E73] hover:text-[#111113] bg-transparent border-0 p-0 cursor-pointer underline">Or push to GitHub first instead</button>
+                <button id="toggleGithubFallbackBtn" type="button" class="text-[11.5px] text-[#6E6E73] hover:text-[#111113] bg-transparent border-0 p-0 cursor-pointer underline">Or push to GitHub only (manual Vercel setup)</button>
               </div>
             </div>
 
@@ -3865,7 +3866,7 @@
         toggleGithubFallbackBtn.addEventListener('click', () => {
           showGithubFallback = !showGithubFallback;
           githubLaunchActionWrap.classList.toggle('hidden', !showGithubFallback);
-          toggleGithubFallbackBtn.textContent = showGithubFallback ? 'Hide GitHub option' : 'Or push to GitHub first instead';
+          toggleGithubFallbackBtn.textContent = showGithubFallback ? 'Hide GitHub option' : 'Or push to GitHub only (manual Vercel setup)';
         });
       }
 
@@ -3900,16 +3901,19 @@
         }
       }
 
+      const directClaimRepoUrl = document.getElementById('directClaimRepoUrl');
+      const directClaimAccountNote = document.getElementById('directClaimAccountNote');
+
       async function runDirectVercelClaimLaunch() {
         const p = state.project;
         if (!p || !directVercelClaimBtn) return;
         directVercelClaimBtn.disabled = true;
-        directVercelClaimBtnLabel.textContent = 'Deploying to Vercel…';
         directClaimError.classList.add('hidden');
         directClaimResult.classList.add('hidden');
 
         try {
           const liftPrefix = (p.nestedDir && (state.liftNested || state.autoFix)) ? (p.nestedDir + '/') : '';
+          const baseRepoName = slugifyRepo(repoNameInput.value || p.rootName);
           const payloadFiles = [];
           for (const f of p.activeFiles) {
             let targetPath = f.path;
@@ -3932,6 +3936,48 @@
             payloadFiles.push({ path: targetPath, contentBase64: b64 });
           }
 
+          // Step 1: Save clean codebase to the user's signed-in GitHub account first
+          let createdRepoUrl = '';
+          if (state.connectedUser && state.authMode !== 'preview') {
+            const owner = state.connectedUser;
+            let repo = baseRepoName;
+            directVercelClaimBtnLabel.textContent = `Creating GitHub repo…`;
+            try {
+              const created = await proxyGitHub('/user/repos', 'POST', {
+                name: repo,
+                private: false,
+                auto_init: false
+              });
+              if (created && created.name) repo = created.name;
+            } catch (repoErr) {
+              // If repo already exists, append a short unique suffix so launch never blocks
+              if (repoErr.status === 422) {
+                repo = `${baseRepoName}-${Math.random().toString(36).slice(2, 6)}`;
+                await proxyGitHub('/user/repos', 'POST', {
+                  name: repo,
+                  private: false,
+                  auto_init: false
+                });
+              } else {
+                throw repoErr;
+              }
+            }
+
+            for (let i = 0; i < payloadFiles.length; i++) {
+              const item = payloadFiles[i];
+              directVercelClaimBtnLabel.textContent = `Saving to GitHub (${i + 1}/${payloadFiles.length})…`;
+              const encodedPath = item.path.split('/').map(encodeURIComponent).join('/');
+              await proxyGitHub(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`, 'PUT', {
+                message: `Upload ${item.path}`,
+                content: item.contentBase64,
+                branch: 'main'
+              });
+            }
+            createdRepoUrl = `https://github.com/${owner}/${repo}`;
+          }
+
+          // Step 2: Deploy live to Vercel with any pasted secret keys + generate Save-to-Vercel link
+          directVercelClaimBtnLabel.textContent = 'Launching live on Vercel…';
           const envVars = [];
           directClaimEnvInputs.querySelectorAll('[data-claim-env]').forEach((inp) => {
             const val = inp.value.trim();
@@ -3942,7 +3988,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              projectName: slugifyRepo(repoNameInput.value || p.rootName),
+              projectName: baseRepoName,
               files: payloadFiles,
               envVars,
               returnUrl: window.location.origin
@@ -3956,14 +4002,26 @@
           directClaimLiveUrl.href = data.liveUrl;
           directClaimTransferUrl.href = data.claimUrl;
           directClaimCopyUrlBtn.onclick = () => copyToClipboard(data.liveUrl, directClaimCopyUrlBtn);
+          if (directClaimRepoUrl) {
+            if (createdRepoUrl) {
+              directClaimRepoUrl.href = createdRepoUrl;
+              directClaimRepoUrl.classList.remove('hidden');
+            } else {
+              directClaimRepoUrl.classList.add('hidden');
+            }
+          }
+          if (directClaimAccountNote) {
+            const ghHandle = state.connectedUser ? `<span class="mono">@${escapeHtml(state.connectedUser)}</span>` : 'your GitHub account';
+            directClaimAccountNote.innerHTML = `Your code is saved on GitHub and already live. Click <strong>Save to my Vercel account</strong> within 24 hours to move it into your own free Vercel dashboard permanently. Check the top-right avatar on Vercel to make sure it matches ${ghHandle} before clicking Transfer.`;
+          }
           directClaimResult.classList.remove('hidden');
-          showToast('Live on Vercel! Click Claim to transfer.');
+          showToast('Saved to GitHub and live on Vercel!');
         } catch (err) {
           directClaimError.textContent = err.message || 'Deployment failed.';
           directClaimError.classList.remove('hidden');
         } finally {
           directVercelClaimBtn.disabled = false;
-          directVercelClaimBtnLabel.textContent = 'Launch & claim on Vercel';
+          directVercelClaimBtnLabel.textContent = 'Launch website';
         }
       }
 
