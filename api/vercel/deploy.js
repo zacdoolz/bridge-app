@@ -16,7 +16,6 @@ async function resolveTeamId(token) {
   }
   const headers = { Authorization: `Bearer ${token}` };
 
-  // 1. Check teams this token is explicitly scoped to (works on free Hobby teams & Pro teams)
   try {
     const tRes = await fetch('https://api.vercel.com/v2/teams', { headers });
     if (tRes.ok) {
@@ -27,7 +26,6 @@ async function resolveTeamId(token) {
     }
   } catch (_) {}
 
-  // 2. Fallback to user's defaultTeamId
   try {
     const uRes = await fetch('https://api.vercel.com/v2/user', { headers });
     if (uRes.ok) {
@@ -84,7 +82,7 @@ module.exports = async function handler(req, res) {
 
       if (!upRes.ok && upRes.status !== 409) {
         const errText = await upRes.text();
-        throw new Error(`File upload failed for ${item.path}: ${errText.slice(0, 160)}`);
+        throw new Error(`File upload failed (${upRes.status}): ${errText.slice(0, 160)}`);
       }
 
       fileRefs.push({
@@ -94,72 +92,105 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 2. Create project in resolved Hobby/Pro team
+    // 2. Try creating the project first so env vars can be attached before deployment
+    let projectId = '';
+    let depData = null;
+
     const projRes = await fetch(`https://api.vercel.com/v10/projects${teamSuffix}`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: uniqueName })
     });
-    const projData = await projRes.json();
-    if (!projRes.ok || !projData.id) {
-      throw new Error(projData?.error?.message || 'Could not create Vercel project.');
+    const projData = await projRes.json().catch(() => ({}));
+
+    if (projRes.ok && projData.id) {
+      projectId = projData.id;
+    } else {
+      // Fallback: let POST /v13/deployments create the project implicitly
+      const fallbackDepRes = await fetch(
+        `https://api.vercel.com/v13/deployments${teamSuffix}${teamSuffix ? '&' : '?'}skipAutoDetectionConfirmation=1`,
+        {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: uniqueName,
+            target: 'production',
+            files: fileRefs,
+            projectSettings: { framework: null }
+          })
+        }
+      );
+      const fallbackDepData = await fallbackDepRes.json().catch(() => ({}));
+      if (!fallbackDepRes.ok || !fallbackDepData.url) {
+        const msg = fallbackDepData?.error?.message || projData?.error?.message || 'Could not create Vercel project.';
+        const code = fallbackDepData?.error?.code || projData?.error?.code || fallbackDepRes.status;
+        throw new Error(`${msg} (${code}, team: ${teamId ? 'detected' : 'none'}). Check that VERCEL_TOKEN is scoped to Full Account or your Hobby team in Vercel Account Settings > Tokens.`);
+      }
+      depData = fallbackDepData;
+      projectId = fallbackDepData.projectId || uniqueName;
     }
 
     // 3. Attach user-supplied environment variables directly to Vercel (never stored by Bridge)
-    if (Array.isArray(envVars) && envVars.length > 0) {
-      const cleanEnvs = envVars
-        .filter((e) => e && e.key && e.value)
-        .map((e) => ({
-          key: String(e.key).trim(),
-          value: String(e.value),
-          type: 'encrypted',
-          target: ['production', 'preview']
-        }));
+    const cleanEnvs = Array.isArray(envVars)
+      ? envVars
+          .filter((e) => e && e.key && e.value)
+          .map((e) => ({
+            key: String(e.key).trim(),
+            value: String(e.value),
+            type: 'encrypted',
+            target: ['production', 'preview']
+          }))
+      : [];
 
-      if (cleanEnvs.length > 0) {
-        const envRes = await fetch(
-          `https://api.vercel.com/v10/projects/${encodeURIComponent(projData.id)}/env${teamSuffix}`,
-          {
-            method: 'POST',
-            headers: { ...headers, 'Content-Type': 'application/json' },
-            body: JSON.stringify(cleanEnvs)
-          }
-        );
-        if (!envRes.ok) {
-          const envErr = await envRes.text();
-          throw new Error(`Could not save environment variables: ${envErr.slice(0, 160)}`);
+    if (cleanEnvs.length > 0 && projectId) {
+      const envRes = await fetch(
+        `https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/env${teamSuffix}`,
+        {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify(cleanEnvs)
         }
+      );
+      if (!envRes.ok) {
+        const envErr = await envRes.text();
+        throw new Error(`Could not save environment variables (${envRes.status}): ${envErr.slice(0, 160)}`);
       }
     }
 
-    // 4. Trigger production deployment
-    const depRes = await fetch(`https://api.vercel.com/v13/deployments${teamSuffix}`, {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: uniqueName,
-        project: projData.id,
-        target: 'production',
-        files: fileRefs
-      })
-    });
-    const depData = await depRes.json();
-    if (!depRes.ok || !depData.url) {
-      throw new Error(depData?.error?.message || 'Vercel deployment failed.');
+    // 4. Trigger production deployment (if not already deployed in fallback, or redeploy with env vars)
+    if (!depData || cleanEnvs.length > 0) {
+      const depRes = await fetch(
+        `https://api.vercel.com/v13/deployments${teamSuffix}${teamSuffix ? '&' : '?'}skipAutoDetectionConfirmation=1`,
+        {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: uniqueName,
+            project: projectId,
+            target: 'production',
+            files: fileRefs,
+            projectSettings: { framework: null }
+          })
+        }
+      );
+      depData = await depRes.json().catch(() => ({}));
+      if (!depRes.ok || !depData.url) {
+        throw new Error(depData?.error?.message || `Vercel deployment failed (${depRes.status}).`);
+      }
     }
 
     // 5. Generate 24-hour Claim Deployments transfer code
     const transferRes = await fetch(
-      `https://api.vercel.com/v9/projects/${encodeURIComponent(projData.id)}/transfer-request${teamSuffix}`,
+      `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/transfer-request${teamSuffix}`,
       {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       }
     );
-    const transferData = await transferRes.json();
+    const transferData = await transferRes.json().catch(() => ({}));
     if (!transferRes.ok || !transferData.code) {
-      throw new Error(transferData?.error?.message || 'Deployment succeeded, but could not generate a Claim URL.');
+      throw new Error(transferData?.error?.message || `Deployment succeeded, but could not generate a Claim URL (${transferRes.status}).`);
     }
 
     const liveUrl = `https://${depData.url}`;
@@ -170,7 +201,7 @@ module.exports = async function handler(req, res) {
       ok: true,
       liveUrl,
       claimUrl,
-      projectId: projData.id,
+      projectId,
       projectName: uniqueName
     });
   } catch (err) {
