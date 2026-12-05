@@ -619,32 +619,50 @@
     }
     .inline-preview-stage {
       background: #EFEFF2;
+      position: relative;
+      width: 100%;
+      height: 440px;
+      overflow: hidden;
       display: flex;
       justify-content: center;
-      align-items: stretch;
+      align-items: flex-start;
       padding: 0;
-      transition: padding 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: padding 220ms cubic-bezier(0.22, 1, 0.36, 1), height 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .inline-preview-stage.is-mobile {
       padding: 18px 16px;
+      height: 556px;
+    }
+    .inline-preview-scale-wrap {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
     }
     .inline-preview-frame {
-      width: 100%;
-      height: 440px;
+      width: 1280px;
+      height: 800px;
       border: 0;
       background: #FFFFFF;
       display: block;
-      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: top left;
+      position: absolute;
+      top: 0;
+      left: 0;
     }
     .inline-preview-stage.is-mobile .inline-preview-frame {
+      position: relative;
       width: 390px;
       max-width: 100%;
       height: 520px;
+      transform: none !important;
       border-radius: 22px;
       box-shadow: 0 16px 40px rgba(17, 17, 19, 0.14);
     }
     @media (max-width: 640px) {
-      .inline-preview-frame { height: 380px; }
+      .inline-preview-stage { height: 380px; }
     }
   </style>
 </head>
@@ -863,7 +881,10 @@
                 <button id="inlineVpDesktopBtn" type="button" class="vp-btn" aria-pressed="true">Desktop</button>
                 <button id="inlineVpMobileBtn" type="button" class="vp-btn" aria-pressed="false">Mobile</button>
               </div>
-              <button id="inlineExpandPreviewBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1 rounded-full cursor-pointer">Expand</button>
+              <button id="inlineExpandPreviewBtn" type="button" class="btn-primary text-[12px] font-medium px-3.5 py-1.5 rounded-full cursor-pointer inline-flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                <span>Expand preview</span>
+              </button>
             </div>
           </div>
           <div id="inlinePreviewErrorsBar" class="hidden px-4 sm:px-5 py-2 bg-[#F4F4F6] border-b border-[rgba(17,17,19,0.07)] text-[12px] text-[#111113] flex items-center justify-between gap-3">
@@ -871,7 +892,9 @@
             <span class="text-[#0071E3] font-medium shrink-0">Caught before launch</span>
           </div>
           <div id="inlinePreviewStage" class="inline-preview-stage">
-            <iframe id="inlineLivePreviewFrame" title="Inline live website preview" sandbox="allow-scripts allow-forms" class="inline-preview-frame"></iframe>
+            <div id="inlinePreviewScaleWrap" class="inline-preview-scale-wrap">
+              <iframe id="inlineLivePreviewFrame" title="Inline live website preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" class="inline-preview-frame"></iframe>
+            </div>
           </div>
         </div>
 
@@ -1082,14 +1105,13 @@
                 </button>
               </div>
               <div id="directClaimResult" class="hidden rounded-xl bg-white border border-[rgba(17,17,19,0.08)] p-3.5 space-y-2.5">
-                <p class="text-[13px] font-medium text-[#111113] m-0">Your website is live</p>
+                <p class="text-[13px] font-medium text-[#111113] m-0">Ready in Vercel. One last click to open it.</p>
                 <div class="flex flex-wrap items-center gap-2">
-                  <a id="directClaimLiveUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">Open live site</a>
-                  <a id="directClaimTransferUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">Save to my Vercel account</a>
-                  <a id="directClaimRepoUrl" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-ghost text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">View on GitHub</a>
-                  <button id="directClaimCopyUrlBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer">Copy URL</button>
+                  <a id="directClaimTransferUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary text-[12.5px] font-medium px-4 py-2 rounded-full no-underline">Save to my Vercel account</a>
+                  <a id="directClaimRepoUrl" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-ghost text-[12.5px] font-medium px-3.5 py-2 rounded-full no-underline">View repository on GitHub</a>
                 </div>
-                <p id="directClaimAccountNote" class="text-[11.5px] text-[#6E6E73] m-0 leading-[1.5]">Your code is saved on GitHub and live now. Click <strong>Save to my Vercel account</strong> within 24 hours to move it into your own free Vercel dashboard permanently. Check the top-right avatar on Vercel to make sure it's the right account before clicking Transfer.</p>
+                <p id="directClaimAccountNote" class="text-[11.5px] text-[#6E6E73] m-0 leading-[1.5]">Click <strong>Save to my Vercel account</strong> to move this site into your own free Vercel dashboard and view your live link.</p>
+                <div id="directClaimMissingKeysNote" class="hidden rounded-xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.08)] px-3 py-2.5 text-[11.5px] text-[#111113] leading-[1.5]"></div>
               </div>
               <p id="directClaimError" class="hidden text-[12px] text-[#B91C1C] m-0"></p>
               <div class="pt-1 border-t border-[rgba(17,17,19,0.06)]">
@@ -1153,7 +1175,7 @@
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                   </a>
                   <a id="successRepoLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 no-underline">
-                    <span>View repository</span>
+                    <span>View repository on GitHub</span>
                   </a>
                   <button id="copySuccessUrlBtn" type="button" class="btn-ghost text-[13px] font-medium px-3.5 py-2 rounded-full cursor-pointer">
                     Copy URL
@@ -3816,18 +3838,41 @@
           livePreviewFrame.srcdoc = '';
         }
         inlineLivePreviewFrame.srcdoc = lastBuiltPreviewHtml;
+        requestAnimationFrame(updateInlinePreviewScale);
       }
+
+      function updateInlinePreviewScale() {
+        if (!inlinePreviewStage || !inlineLivePreviewFrame) return;
+        if (inlinePreviewStage.classList.contains('is-mobile')) {
+          inlineLivePreviewFrame.style.transform = '';
+          return;
+        }
+        const stageW = inlinePreviewStage.clientWidth || 720;
+        const stageH = inlinePreviewStage.clientHeight || 440;
+        const targetW = 1280;
+        const scale = Math.min(1, stageW / targetW);
+        inlineLivePreviewFrame.style.width = `${targetW}px`;
+        inlineLivePreviewFrame.style.height = `${Math.ceil(stageH / scale)}px`;
+        inlineLivePreviewFrame.style.transform = `scale(${scale})`;
+      }
+
+      if (typeof ResizeObserver !== 'undefined' && inlinePreviewStage) {
+        new ResizeObserver(updateInlinePreviewScale).observe(inlinePreviewStage);
+      }
+      window.addEventListener('resize', updateInlinePreviewScale);
 
       if (inlineVpDesktopBtn && inlineVpMobileBtn && inlinePreviewStage) {
         inlineVpDesktopBtn.addEventListener('click', () => {
           inlineVpDesktopBtn.setAttribute('aria-pressed', 'true');
           inlineVpMobileBtn.setAttribute('aria-pressed', 'false');
           inlinePreviewStage.classList.remove('is-mobile');
+          updateInlinePreviewScale();
         });
         inlineVpMobileBtn.addEventListener('click', () => {
           inlineVpMobileBtn.setAttribute('aria-pressed', 'true');
           inlineVpDesktopBtn.setAttribute('aria-pressed', 'false');
           inlinePreviewStage.classList.add('is-mobile');
+          updateInlinePreviewScale();
         });
       }
 
@@ -3842,9 +3887,7 @@
       const directVercelClaimBtn = document.getElementById('directVercelClaimBtn');
       const directVercelClaimBtnLabel = document.getElementById('directVercelClaimBtnLabel');
       const directClaimResult = document.getElementById('directClaimResult');
-      const directClaimLiveUrl = document.getElementById('directClaimLiveUrl');
       const directClaimTransferUrl = document.getElementById('directClaimTransferUrl');
-      const directClaimCopyUrlBtn = document.getElementById('directClaimCopyUrlBtn');
       const directClaimError = document.getElementById('directClaimError');
 
       async function checkVercelClaimStatus() {
@@ -3886,15 +3929,29 @@
         directClaimResult.classList.add('hidden');
         directClaimError.classList.add('hidden');
 
-        const secretNames = (p.detectedApis || []).filter((a) => a.secret).map((a) => a.name);
-        if (secretNames.length > 0) {
+        const secretItems = (p.detectedApis || []).filter((a) => a.secret);
+        if (secretItems.length > 0) {
           directClaimEnvInputs.classList.remove('hidden');
-          directClaimEnvInputs.innerHTML = secretNames.map((k) => `
-            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
-              <label class="mono text-[11.5px] text-[#111113] sm:w-44 shrink-0 truncate" title="${escapeHtml(k)}">${escapeHtml(k)}</label>
-              <input type="password" data-claim-env="${escapeHtml(k)}" placeholder="Paste value (optional, sent straight to Vercel)" class="token-input mono flex-1 !py-1.5 !px-3 !text-[12px]" autocomplete="off">
+          directClaimEnvInputs.innerHTML = `
+            <div class="rounded-xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] px-3.5 py-2.5 text-[11.5px] text-[#6E6E73] leading-[1.55]">
+              <strong class="text-[#111113] font-medium">Why add these before launching?</strong> Your app uses private keys (like passwords) to connect to services such as OpenAI or Stripe. Click <strong>Get key ↗</strong> on each item below, copy your secret key, and paste it here now so Bridge configures Vercel automatically and your live app works on the first try. They never touch GitHub.
             </div>
-          `).join('');
+          ` + secretItems.map((item) => {
+            const getLink = item.url
+              ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-medium text-[#0071E3] hover:underline no-underline shrink-0">Get key ↗</a>`
+              : '';
+            const hintText = item.hint || 'Get this secret key from your service provider dashboard and paste it below.';
+            return `
+              <div class="rounded-xl bg-white border border-[rgba(17,17,19,0.08)] p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="mono text-[12px] font-medium text-[#111113] break-all">${escapeHtml(item.name)}</label>
+                  ${getLink}
+                </div>
+                <p class="text-[11.5px] text-[#6E6E73] m-0 leading-[1.45]">${escapeHtml(hintText)}</p>
+                <input type="password" data-claim-env="${escapeHtml(item.name)}" placeholder="Paste your ${escapeHtml(item.name)} value here" class="token-input mono w-full !py-1.5 !px-3 !text-[12px]" autocomplete="off">
+              </div>
+            `;
+          }).join('');
         } else {
           directClaimEnvInputs.classList.add('hidden');
           directClaimEnvInputs.innerHTML = '';
@@ -4002,9 +4059,7 @@
             throw new Error(data.error || 'Could not deploy to Vercel.');
           }
 
-          directClaimLiveUrl.href = data.liveUrl;
           directClaimTransferUrl.href = data.claimUrl;
-          directClaimCopyUrlBtn.onclick = () => copyToClipboard(data.liveUrl, directClaimCopyUrlBtn);
           if (directClaimRepoUrl) {
             if (createdRepoUrl) {
               directClaimRepoUrl.href = createdRepoUrl;
@@ -4016,9 +4071,21 @@
           if (directClaimAccountNote) {
             const ghHandle = state.connectedUser ? `<span class="mono">@${escapeHtml(state.connectedUser)}</span>` : 'your GitHub account';
             const gitMsg = data.gitConnected
-              ? 'Your GitHub repo is automatically connected to Vercel, so future updates redeploy live.'
-              : 'Your code is saved on GitHub and already live on Vercel.';
-            directClaimAccountNote.innerHTML = `${gitMsg} If you're launching to a different Vercel account, click <strong>Save to my Vercel account</strong> within 24 hours (check the top-right avatar matches ${ghHandle}).`;
+              ? 'Your GitHub repo is connected to Vercel automatically.'
+              : 'Your code is saved on GitHub and built on Vercel.';
+            directClaimAccountNote.innerHTML = `${gitMsg} Click <strong>Save to my Vercel account</strong> within 24 hours to move this site into your own free Vercel dashboard and open your live link (check that the top-right avatar on Vercel matches ${ghHandle}).`;
+          }
+          const missingKeysBox = document.getElementById('directClaimMissingKeysNote');
+          if (missingKeysBox) {
+            const allSecrets = (p.detectedApis || []).filter((a) => a.secret).map((a) => a.name);
+            const providedSet = new Set(envVars.map((e) => e.key));
+            const missingKeys = allSecrets.filter((k) => !providedSet.has(k));
+            if (missingKeys.length > 0) {
+              missingKeysBox.innerHTML = `<strong>Heads up:</strong> You launched without adding <span class="mono">${escapeHtml(missingKeys.join(', '))}</span>. Your site will open, but features that rely on those keys won't work until you add them in Vercel under <strong>Settings &gt; Environment Variables</strong>.`;
+              missingKeysBox.classList.remove('hidden');
+            } else {
+              missingKeysBox.classList.add('hidden');
+            }
           }
           directClaimResult.classList.remove('hidden');
           showToast('Saved to GitHub and live on Vercel!');
