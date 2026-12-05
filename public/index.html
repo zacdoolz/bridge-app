@@ -743,8 +743,8 @@
             </div>
           </div>
         </div>
-        <input id="zipInput" type="file" class="hidden">
-        <input id="folderInput" type="file" webkitdirectory directory multiple class="hidden">
+        <input id="zipInput" type="file" class="sr-only" tabindex="-1">
+        <input id="folderInput" type="file" webkitdirectory directory multiple class="sr-only" tabindex="-1">
 
 
 
@@ -2511,7 +2511,7 @@
       if (chooseUploadBtn) {
         chooseUploadBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+          const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
           if (isMobile && zipInput) {
             zipInput.click();
             return;
@@ -2558,7 +2558,7 @@
 
       dropzone.addEventListener('click', (e) => {
         if (uploadTypeMenu && uploadTypeMenu.contains(e.target)) return;
-        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
         if (isMobile && zipInput) {
           zipInput.click();
         } else if (uploadTypeMenu) {
@@ -3938,6 +3938,7 @@
 
           // Step 1: Save clean codebase to the user's signed-in GitHub account first
           let createdRepoUrl = '';
+          let createdGitRepo = '';
           if (state.connectedUser && state.authMode !== 'preview') {
             const owner = state.connectedUser;
             let repo = baseRepoName;
@@ -3974,6 +3975,7 @@
               });
             }
             createdRepoUrl = `https://github.com/${owner}/${repo}`;
+            createdGitRepo = `${owner}/${repo}`;
           }
 
           // Step 2: Deploy live to Vercel with any pasted secret keys + generate Save-to-Vercel link
@@ -3991,7 +3993,8 @@
               projectName: baseRepoName,
               files: payloadFiles,
               envVars,
-              returnUrl: window.location.origin
+              returnUrl: window.location.origin,
+              gitRepo: createdGitRepo || undefined
             })
           });
           const data = await res.json();
@@ -4012,7 +4015,10 @@
           }
           if (directClaimAccountNote) {
             const ghHandle = state.connectedUser ? `<span class="mono">@${escapeHtml(state.connectedUser)}</span>` : 'your GitHub account';
-            directClaimAccountNote.innerHTML = `Your code is saved on GitHub and already live. Click <strong>Save to my Vercel account</strong> within 24 hours to move it into your own free Vercel dashboard permanently. Check the top-right avatar on Vercel to make sure it matches ${ghHandle} before clicking Transfer.`;
+            const gitMsg = data.gitConnected
+              ? 'Your GitHub repo is automatically connected to Vercel, so future updates redeploy live.'
+              : 'Your code is saved on GitHub and already live on Vercel.';
+            directClaimAccountNote.innerHTML = `${gitMsg} If you're launching to a different Vercel account, click <strong>Save to my Vercel account</strong> within 24 hours (check the top-right avatar matches ${ghHandle}).`;
           }
           directClaimResult.classList.remove('hidden');
           showToast('Saved to GitHub and live on Vercel!');
