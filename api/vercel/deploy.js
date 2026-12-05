@@ -10,29 +10,57 @@ function sanitizeProjectName(raw) {
   return `${base}-${suffix}`;
 }
 
+async function resolveTeamId(token) {
+  if (process.env.VERCEL_TEAM_ID) {
+    return process.env.VERCEL_TEAM_ID.trim();
+  }
+  const headers = { Authorization: `Bearer ${token}` };
+
+  // 1. Check user's defaultTeamId (works on free Hobby teams)
+  try {
+    const uRes = await fetch('https://api.vercel.com/v2/user', { headers });
+    if (uRes.ok) {
+      const uData = await uRes.json();
+      if (uData && uData.user && uData.user.defaultTeamId) {
+        return uData.user.defaultTeamId;
+      }
+    }
+  } catch (_) {}
+
+  // 2. Fallback to first accessible team from /v2/teams
+  try {
+    const tRes = await fetch('https://api.vercel.com/v2/teams', { headers });
+    if (tRes.ok) {
+      const tData = await tRes.json();
+      if (tData && Array.isArray(tData.teams) && tData.teams.length > 0 && tData.teams[0].id) {
+        return tData.teams[0].id;
+      }
+    }
+  } catch (_) {}
+
+  return '';
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   const token = process.env.VERCEL_TOKEN;
-  const teamId = process.env.VERCEL_TEAM_ID || '';
   if (!token) {
     return res.status(501).json({
       error: 'Direct Vercel Claim Launch is not configured on this Bridge server yet.'
     });
   }
 
-  const headers = {
-    Authorization: `Bearer ${token}`
-  };
-  const teamSuffix = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
   const { projectName, files, envVars, returnUrl } = req.body || {};
-
   if (!Array.isArray(files) || files.length === 0) {
     return res.status(400).json({ error: 'No files provided for deployment.' });
   }
 
+  const headers = { Authorization: `Bearer ${token}` };
+  const teamId = await resolveTeamId(token);
+  const teamSuffix = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
   const uniqueName = sanitizeProjectName(projectName);
 
   try {
@@ -66,7 +94,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 2. Create project (works on free Hobby account or Team)
+    // 2. Create project in resolved Hobby/Pro team
     const projRes = await fetch(`https://api.vercel.com/v10/projects${teamSuffix}`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
