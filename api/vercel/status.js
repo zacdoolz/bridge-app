@@ -1,4 +1,4 @@
 module.exports = function handler(req, res) {
-  const configured = Boolean(process.env.VERCEL_TOKEN && process.env.VERCEL_TEAM_ID);
+  const configured = Boolean(process.env.VERCEL_TOKEN);
   return res.status(200).json({ configured });
 };
