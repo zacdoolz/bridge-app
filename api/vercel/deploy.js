@@ -171,7 +171,7 @@ module.exports = async function handler(req, res) {
           .map((e) => ({
             key: String(e.key).trim(),
             value: String(e.value),
-            type: 'encrypted',
+            type: 'sensitive',
             target: ['production', 'preview']
           }))
       : [];
