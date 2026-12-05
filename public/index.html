@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -610,6 +611,41 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+    /* Instant Inline Live Preview */
+    .inline-preview-card {
+      overflow: hidden;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .inline-preview-stage {
+      background: #EFEFF2;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: 0;
+      transition: padding 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .inline-preview-stage.is-mobile {
+      padding: 18px 16px;
+    }
+    .inline-preview-frame {
+      width: 100%;
+      height: 440px;
+      border: 0;
+      background: #FFFFFF;
+      display: block;
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .inline-preview-stage.is-mobile .inline-preview-frame {
+      width: 390px;
+      max-width: 100%;
+      height: 520px;
+      border-radius: 22px;
+      box-shadow: 0 16px 40px rgba(17, 17, 19, 0.14);
+    }
+    @media (max-width: 640px) {
+      .inline-preview-frame { height: 380px; }
+    }
   </style>
 </head>
 <body>
@@ -657,7 +693,7 @@
         <div class="max-w-xl mb-10">
           <p class="text-[12.5px] font-medium tracking-[0.02em] text-[#0071E3] mb-3">The simplest way to launch AI-built websites with GitHub.</p>
           <h1 class="text-[34px] sm:text-[44px] font-medium tracking-[-0.035em] leading-[1.08] text-[#111113] mb-4">
-            Drop your codebase folder.<br>
+            Drop a .zip or codebase folder.<br>
             <span class="text-[#6E6E73]">Preview and launch it with ease.</span>
           </h1>
           <p class="text-[15px] sm:text-[16px] text-[#6E6E73] leading-[1.6] max-w-lg">
@@ -673,6 +709,7 @@
           aria-label="Drop a project folder here or click to select a folder"
           class="dropzone liquid-glass rounded-[28px] p-10 sm:p-14 text-center cursor-pointer select-none"
         >
+          <input id="zipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" class="hidden">
           <input id="folderInput" type="file" webkitdirectory directory multiple class="hidden">
 
           <div class="drop-icon-wrap w-14 h-14 mx-auto mb-5 rounded-2xl bg-[#F4F4F6] border border-[rgba(17,17,19,0.06)] flex items-center justify-center text-[#111113] transition-all duration-300">
@@ -684,15 +721,34 @@
           </div>
 
           <p class="text-[16px] font-medium tracking-[-0.015em] text-[#111113] mb-1.5">
-            Drag a codebase folder here
+            Drag a .zip file or folder here
           </p>
           <p class="text-[13.5px] text-[#6E6E73] mb-6">
-            Analyzed locally in your browser. Nothing is uploaded anywhere.
+            Works straight from your phone or computer. No unzipping needed.
           </p>
 
-          <button id="selectFolderBtn" type="button" class="btn-primary text-[13.5px] font-medium px-5 py-2.5 rounded-full cursor-pointer">
-            Choose codebase folder
-          </button>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button id="selectZipBtn" type="button" class="btn-primary text-[13.5px] font-medium px-5 py-2.5 rounded-full cursor-pointer">
+              Choose .zip file
+            </button>
+            <button id="selectFolderBtn" type="button" class="btn-ghost text-[13.5px] font-medium px-5 py-2.5 rounded-full cursor-pointer">
+              Choose folder
+            </button>
+          </div>
+        </div>
+
+        <!-- Track 2: Neon-style Coding Agent Prompt -->
+        <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white/80 border border-[rgba(17,17,19,0.07)] px-4 py-3">
+          <div class="min-w-0">
+            <p class="text-[13px] font-medium text-[#111113] m-0">Using Claude Code, Cursor, or Gemini CLI?</p>
+            <p class="text-[12px] text-[#6E6E73] m-0 mt-0.5">Copy one prompt so your coding agent safely deploys to Vercel without exposing secrets.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="copyAgentPromptBtn" type="button" class="btn-ghost text-[12.5px] font-medium px-3.5 py-1.5 rounded-full cursor-pointer">
+              Copy launch prompt
+            </button>
+            <a href="/prompt.md" target="_blank" rel="noopener noreferrer" class="text-[12px] text-[#6E6E73] hover:text-[#0071E3] no-underline px-1.5">View</a>
+          </div>
         </div>
 
         <!-- Sample Codebase Starters -->
@@ -790,6 +846,35 @@
                 <div id="folderTreeContainer" class="space-y-2.5"></div>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Instant Inline Live Preview Card -->
+        <div id="inlinePreviewCard" class="hidden inline-preview-card liquid-glass rounded-[22px] mb-6">
+          <div class="px-4 sm:px-5 py-3 border-b border-[rgba(17,17,19,0.07)] flex flex-wrap items-center justify-between gap-3 bg-white/75">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                <span class="w-2.5 h-2.5 rounded-full bg-[rgba(17,17,19,0.14)]"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[rgba(17,17,19,0.14)]"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[rgba(17,17,19,0.14)]"></span>
+              </div>
+              <span class="text-[13px] font-medium tracking-[-0.01em] text-[#111113]">Live preview</span>
+              <span id="inlinePreviewHealthBadge" class="text-[11.5px] font-medium px-2.5 py-0.5 rounded-full bg-[rgba(0,113,227,0.09)] text-[#0071E3] shrink-0">Checking…</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="inline-flex items-center p-0.5 rounded-full bg-[rgba(17,17,19,0.05)] border border-[rgba(17,17,19,0.06)]">
+                <button id="inlineVpDesktopBtn" type="button" class="vp-btn" aria-pressed="true">Desktop</button>
+                <button id="inlineVpMobileBtn" type="button" class="vp-btn" aria-pressed="false">Mobile</button>
+              </div>
+              <button id="inlineExpandPreviewBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1 rounded-full cursor-pointer">Expand</button>
+            </div>
+          </div>
+          <div id="inlinePreviewErrorsBar" class="hidden px-4 sm:px-5 py-2 bg-[#F4F4F6] border-b border-[rgba(17,17,19,0.07)] text-[12px] text-[#111113] flex items-center justify-between gap-3">
+            <span id="inlinePreviewErrorsText" class="mono truncate"></span>
+            <span class="text-[#0071E3] font-medium shrink-0">Caught before launch</span>
+          </div>
+          <div id="inlinePreviewStage" class="inline-preview-stage">
+            <iframe id="inlineLivePreviewFrame" title="Inline live website preview" sandbox="allow-scripts allow-forms" class="inline-preview-frame"></iframe>
           </div>
         </div>
 
@@ -980,6 +1065,35 @@
                   <p id="customDomainHint" class="text-[11.5px] text-[#6E6E73] mt-1.5 leading-[1.5]">Leave blank to use your free <span class="mono">github.io</span> link. Only type a domain you already own (from GoDaddy, Namecheap, or Cloudflare). Bridge sets up GitHub's side, then you point your domain to it.</p>
                 </div>
               </div>
+            </div>
+
+            <!-- Track 1: Direct Vercel Claim Launch (auto-enabled when VERCEL_TOKEN + VERCEL_TEAM_ID are set) -->
+            <div id="directVercelClaimCard" class="hidden mt-4 rounded-2xl bg-[#FBFBFD] border border-[rgba(0,113,227,0.22)] p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="text-[13.5px] font-medium text-[#111113] m-0">Instant launch on Vercel (no GitHub needed)</p>
+                  <p class="text-[12px] text-[#6E6E73] m-0 mt-0.5 leading-[1.5]">Bridge deploys your app straight to a verified live URL and gives you a 1-click Claim button to move it into your Vercel account.</p>
+                </div>
+                <span class="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-[rgba(0,113,227,0.1)] text-[#0071E3] shrink-0">1-click claim</span>
+              </div>
+              <div id="directClaimEnvInputs" class="hidden space-y-2"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <span id="directClaimHint" class="text-[11.5px] text-[#6E6E73]">Secrets are sent straight to Vercel and never stored by Bridge.</span>
+                <button id="directVercelClaimBtn" type="button" class="btn-primary text-[13px] font-medium px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                  <span id="directVercelClaimBtnLabel">Launch &amp; claim on Vercel</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+              </div>
+              <div id="directClaimResult" class="hidden rounded-xl bg-white border border-[rgba(17,17,19,0.08)] p-3.5 space-y-2.5">
+                <p class="text-[13px] font-medium text-[#111113] m-0">Your app is live on Vercel</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <a id="directClaimLiveUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">Open live site</a>
+                  <a id="directClaimTransferUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-[12.5px] font-medium px-3.5 py-1.5 rounded-full no-underline">Claim on Vercel</a>
+                  <button id="directClaimCopyUrlBtn" type="button" class="btn-ghost text-[12px] font-medium px-3 py-1.5 rounded-full cursor-pointer">Copy URL</button>
+                </div>
+                <p class="text-[11.5px] text-[#6E6E73] m-0">Click <strong>Claim on Vercel</strong> within 24 hours to transfer ownership permanently to your Vercel account.</p>
+              </div>
+              <p id="directClaimError" class="hidden text-[12px] text-[#B91C1C] m-0"></p>
             </div>
 
             <!-- Sample warning if user hasn't dropped a real folder -->
@@ -1991,6 +2105,7 @@
             }
             renderPreflight(project);
             renderDirectPanel();
+            renderInlinePreview();
           });
         }
 
@@ -2158,6 +2273,8 @@
         renderFolderTree(p);
         renderPreflight(p);
         renderDirectPanel();
+        renderInlinePreview();
+        renderDirectVercelClaimCard();
       }
 
       function openProject(rootName, fileList, isSample) {
@@ -2294,7 +2411,17 @@
           .map(item => (item.webkitGetAsEntry ? item.webkitGetAsEntry() : null))
           .filter(Boolean);
 
+        const droppedFiles = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+        if (droppedFiles.length === 1 && /\.zip$/i.test(droppedFiles[0].name)) {
+          await handleZipFile(droppedFiles[0]);
+          return;
+        }
+
         if (entries.length > 0) {
+          if (entries.length === 1 && entries[0].isFile && /\.zip$/i.test(entries[0].name)) {
+            entries[0].file(async (zf) => { await handleZipFile(zf); });
+            return;
+          }
           if (entries.length === 1 && entries[0].isDirectory) {
             const rootDir = entries[0];
             const raw = await readEntry(rootDir, '');
@@ -2320,13 +2447,82 @@
         }
       }
 
+
+      async function handleZipFile(zipFile) {
+        if (!zipFile) return;
+        if (typeof JSZip === 'undefined') {
+          showToast('Zip reader is still loading. Try again in a moment.');
+          return;
+        }
+        try {
+          showToast('Opening .zip file…');
+          const buf = await zipFile.arrayBuffer();
+          const zip = await JSZip.loadAsync(buf);
+          const rawEntries = [];
+
+          for (const [name, entry] of Object.entries(zip.files)) {
+            if (entry.dir) continue;
+            const clean = name.replace(/^\/+/, '');
+            if (!clean || /(^|\/)__MACOSX(\/|$)/i.test(clean) || /(^|\/)\.DS_Store$/i.test(clean)) continue;
+            const blob = await entry.async('blob');
+            const fileName = clean.split('/').pop() || clean;
+            const fileObj = new File([blob], fileName, { type: blob.type || '' });
+            const content = await readTextSnippet(fileObj);
+            rawEntries.push({ path: clean, size: blob.size || 0, content, fileObj });
+          }
+
+          if (rawEntries.length === 0) {
+            showToast('No files found inside that .zip');
+            return;
+          }
+
+          // Strip single shared top-level wrapper folder if present
+          const topSegs = new Set(rawEntries.map((f) => (f.path.includes('/') ? f.path.split('/')[0] : '')));
+          let rootName = zipFile.name.replace(/\.zip$/i, '') || 'my-website';
+          let finalEntries = rawEntries;
+          if (topSegs.size === 1 && !topSegs.has('')) {
+            const wrapper = Array.from(topSegs)[0];
+            rootName = wrapper || rootName;
+            finalEntries = rawEntries.map((f) => ({ ...f, path: f.path.slice(wrapper.length + 1) }));
+          }
+
+          openProject(rootName, finalEntries, false);
+        } catch (err) {
+          showToast('Could not read that .zip file');
+        }
+      }
+
+      const zipInput = document.getElementById('zipInput');
+      const selectZipBtn = document.getElementById('selectZipBtn');
+      const copyAgentPromptBtn = document.getElementById('copyAgentPromptBtn');
+
+      if (selectZipBtn && zipInput) {
+        selectZipBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          zipInput.click();
+        });
+        zipInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) handleZipFile(f);
+          e.target.value = '';
+        });
+      }
+
+      if (copyAgentPromptBtn) {
+        copyAgentPromptBtn.addEventListener('click', () => {
+          const promptUrl = `${window.location.origin}/prompt.md`;
+          const text = `Launch my app safely on Vercel by following the instructions at ${promptUrl}`;
+          copyToClipboard(text, copyAgentPromptBtn);
+        });
+      }
+
       // ---------- Event Listeners ----------
       selectFolderBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         folderInput.click();
       });
 
-      dropzone.addEventListener('click', () => folderInput.click());
+      dropzone.addEventListener('click', () => { const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent); (isMobile && zipInput ? zipInput : folderInput).click(); });
       dropzone.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -3178,13 +3374,13 @@
 
 
 
-      hostGithubBtn.addEventListener('click', () => {
+      hostGithubBtn.addEventListener('click', () => { setTimeout(renderDirectVercelClaimCard, 0);
         state.enablePages = true;
         updateLiveUrl();
         renderDirectPanel();
       });
 
-      hostVercelBtn.addEventListener('click', () => {
+      hostVercelBtn.addEventListener('click', () => { setTimeout(renderDirectVercelClaimCard, 0);
         state.enablePages = false;
         updateLiveUrl();
         renderDirectPanel();
@@ -3220,15 +3416,32 @@
       let previewErrors = [];
       let previewOpen = false;
 
+      const inlinePreviewCard = document.getElementById('inlinePreviewCard');
+      const inlinePreviewStage = document.getElementById('inlinePreviewStage');
+      const inlineLivePreviewFrame = document.getElementById('inlineLivePreviewFrame');
+      const inlinePreviewHealthBadge = document.getElementById('inlinePreviewHealthBadge');
+      const inlinePreviewErrorsBar = document.getElementById('inlinePreviewErrorsBar');
+      const inlinePreviewErrorsText = document.getElementById('inlinePreviewErrorsText');
+      const inlineVpDesktopBtn = document.getElementById('inlineVpDesktopBtn');
+      const inlineVpMobileBtn = document.getElementById('inlineVpMobileBtn');
+      const inlineExpandPreviewBtn = document.getElementById('inlineExpandPreviewBtn');
+
+      let lastBuiltPreviewHtml = '';
+
       window.addEventListener('message', (event) => {
-        if (!previewOpen || !event.data || event.data.source !== 'bridge-preview') return;
+        if (!event.data || event.data.source !== 'bridge-preview') return;
         if (event.data.type === 'error') {
           previewErrors.push(event.data.message);
-          previewHealthBadge.textContent = `${previewErrors.length} runtime error${previewErrors.length > 1 ? 's' : ''}`;
+          const label = `${previewErrors.length} runtime error${previewErrors.length > 1 ? 's' : ''}`;
+          previewHealthBadge.textContent = label;
           previewErrorsText.textContent = previewErrors[0];
           previewErrorsBar.classList.remove('hidden');
+          if (inlinePreviewHealthBadge) inlinePreviewHealthBadge.textContent = label;
+          if (inlinePreviewErrorsText) inlinePreviewErrorsText.textContent = previewErrors[0];
+          if (inlinePreviewErrorsBar) inlinePreviewErrorsBar.classList.remove('hidden');
         } else if (event.data.type === 'ready' && previewErrors.length === 0) {
           previewHealthBadge.textContent = 'Running cleanly · 0 errors';
+          if (inlinePreviewHealthBadge) inlinePreviewHealthBadge.textContent = 'Running cleanly · 0 errors';
         }
       });
 
@@ -3530,9 +3743,170 @@
           }
         }
 
+        lastBuiltPreviewHtml = htmlDoc;
         livePreviewFrame.srcdoc = htmlDoc;
         previewModal.classList.add('is-open');
         previewModal.setAttribute('aria-hidden', 'false');
+      }
+
+      async function renderInlinePreview() {
+        if (!inlinePreviewCard || !inlineLivePreviewFrame) return;
+        const p = state.project;
+        if (!p || !p.canPreview) {
+          inlinePreviewCard.classList.add('hidden');
+          inlineLivePreviewFrame.srcdoc = '';
+          return;
+        }
+        inlinePreviewCard.classList.remove('hidden');
+        previewErrors = [];
+        if (inlinePreviewErrorsBar) inlinePreviewErrorsBar.classList.add('hidden');
+        if (inlinePreviewHealthBadge) inlinePreviewHealthBadge.textContent = 'Loading preview…';
+
+        // Build via the exact same virtual preview builder without opening the modal
+        const wasOpen = previewOpen;
+        await openLocalPreview();
+        if (!wasOpen) {
+          previewOpen = false;
+          previewModal.classList.remove('is-open');
+          previewModal.setAttribute('aria-hidden', 'true');
+          livePreviewFrame.srcdoc = '';
+        }
+        inlineLivePreviewFrame.srcdoc = lastBuiltPreviewHtml;
+      }
+
+      if (inlineVpDesktopBtn && inlineVpMobileBtn && inlinePreviewStage) {
+        inlineVpDesktopBtn.addEventListener('click', () => {
+          inlineVpDesktopBtn.setAttribute('aria-pressed', 'true');
+          inlineVpMobileBtn.setAttribute('aria-pressed', 'false');
+          inlinePreviewStage.classList.remove('is-mobile');
+        });
+        inlineVpMobileBtn.addEventListener('click', () => {
+          inlineVpMobileBtn.setAttribute('aria-pressed', 'true');
+          inlineVpDesktopBtn.setAttribute('aria-pressed', 'false');
+          inlinePreviewStage.classList.add('is-mobile');
+        });
+      }
+
+      if (inlineExpandPreviewBtn) {
+        inlineExpandPreviewBtn.addEventListener('click', openLocalPreview);
+      }
+
+      // ---------- Track 1: Direct Vercel Claim Deployments ----------
+      state.vercelClaimReady = false;
+      const directVercelClaimCard = document.getElementById('directVercelClaimCard');
+      const directClaimEnvInputs = document.getElementById('directClaimEnvInputs');
+      const directVercelClaimBtn = document.getElementById('directVercelClaimBtn');
+      const directVercelClaimBtnLabel = document.getElementById('directVercelClaimBtnLabel');
+      const directClaimResult = document.getElementById('directClaimResult');
+      const directClaimLiveUrl = document.getElementById('directClaimLiveUrl');
+      const directClaimTransferUrl = document.getElementById('directClaimTransferUrl');
+      const directClaimCopyUrlBtn = document.getElementById('directClaimCopyUrlBtn');
+      const directClaimError = document.getElementById('directClaimError');
+
+      async function checkVercelClaimStatus() {
+        try {
+          const res = await fetch('/api/vercel/status');
+          if (res.ok) {
+            const data = await res.json();
+            state.vercelClaimReady = Boolean(data && data.configured);
+            renderDirectVercelClaimCard();
+          }
+        } catch (_) {}
+      }
+
+      function renderDirectVercelClaimCard() {
+        if (!directVercelClaimCard) return;
+        const p = state.project;
+        const shouldShow = Boolean(state.vercelClaimReady && p && state.destMode === 'new' && (p.hasSecretApis || p.stack === 'build-app' || !state.enablePages));
+        directVercelClaimCard.classList.toggle('hidden', !shouldShow);
+        if (!shouldShow) return;
+
+        directClaimResult.classList.add('hidden');
+        directClaimError.classList.add('hidden');
+
+        if (p.secretKeyNames && p.secretKeyNames.length > 0) {
+          directClaimEnvInputs.classList.remove('hidden');
+          directClaimEnvInputs.innerHTML = p.secretKeyNames.map((k) => `
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+              <label class="mono text-[11.5px] text-[#111113] sm:w-44 shrink-0 truncate" title="${escapeHtml(k)}">${escapeHtml(k)}</label>
+              <input type="password" data-claim-env="${escapeHtml(k)}" placeholder="Paste value (optional, sent straight to Vercel)" class="token-input mono flex-1 !py-1.5 !px-3 !text-[12px]" autocomplete="off">
+            </div>
+          `).join('');
+        } else {
+          directClaimEnvInputs.classList.add('hidden');
+          directClaimEnvInputs.innerHTML = '';
+        }
+      }
+
+      async function runDirectVercelClaimLaunch() {
+        const p = state.project;
+        if (!p || !directVercelClaimBtn) return;
+        directVercelClaimBtn.disabled = true;
+        directVercelClaimBtnLabel.textContent = 'Deploying to Vercel…';
+        directClaimError.classList.add('hidden');
+        directClaimResult.classList.add('hidden');
+
+        try {
+          const liftPrefix = (p.nestedDir && (state.liftNested || state.autoFix)) ? (p.nestedDir + '/') : '';
+          const payloadFiles = [];
+          for (const f of p.activeFiles) {
+            let targetPath = f.path;
+            if (liftPrefix && targetPath.startsWith(liftPrefix)) targetPath = targetPath.slice(liftPrefix.length);
+            if (state.autoFix && p.wrongCaseIndex && targetPath === p.wrongCaseIndex) targetPath = 'index.html';
+
+            let b64 = '';
+            if (f.fileObj) {
+              const ab = await f.fileObj.arrayBuffer();
+              const bytes = new Uint8Array(ab);
+              let bin = '';
+              const chunk = 0x8000;
+              for (let i = 0; i < bytes.length; i += chunk) {
+                bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+              }
+              b64 = btoa(bin);
+            } else {
+              b64 = btoa(unescape(encodeURIComponent(f.content || '')));
+            }
+            payloadFiles.push({ path: targetPath, contentBase64: b64 });
+          }
+
+          const envVars = [];
+          directClaimEnvInputs.querySelectorAll('[data-claim-env]').forEach((inp) => {
+            const val = inp.value.trim();
+            if (val) envVars.push({ key: inp.getAttribute('data-claim-env'), value: val });
+          });
+
+          const res = await fetch('/api/vercel/deploy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              projectName: slugifyRepo(repoNameInput.value || p.rootName),
+              files: payloadFiles,
+              envVars,
+              returnUrl: window.location.origin
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Could not deploy to Vercel.');
+          }
+
+          directClaimLiveUrl.href = data.liveUrl;
+          directClaimTransferUrl.href = data.claimUrl;
+          directClaimCopyUrlBtn.onclick = () => copyToClipboard(data.liveUrl, directClaimCopyUrlBtn);
+          directClaimResult.classList.remove('hidden');
+          showToast('Live on Vercel! Click Claim to transfer.');
+        } catch (err) {
+          directClaimError.textContent = err.message || 'Deployment failed.';
+          directClaimError.classList.remove('hidden');
+        } finally {
+          directVercelClaimBtn.disabled = false;
+          directVercelClaimBtnLabel.textContent = 'Launch & claim on Vercel';
+        }
+      }
+
+      if (directVercelClaimBtn) {
+        directVercelClaimBtn.addEventListener('click', runDirectVercelClaimLaunch);
       }
 
       function closeLocalPreview() {
@@ -3572,7 +3946,7 @@
       });
 
       // Restore any folder held across GitHub sign-in redirect, and check OAuth session
-      restorePendingProjectIfAny().then(() => checkOAuthSession());
+      restorePendingProjectIfAny().then(() => { checkOAuthSession(); checkVercelClaimStatus(); });
     })();
   </script>
 </body>
