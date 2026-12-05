@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const { projectName, files, envVars, returnUrl } = req.body || {};
+  const { projectName, files, envVars, returnUrl, gitRepo } = req.body || {};
   if (!Array.isArray(files) || files.length === 0) {
     return res.status(400).json({ error: 'No files provided for deployment.' });
   }
@@ -96,12 +96,35 @@ module.exports = async function handler(req, res) {
     let projectId = '';
     let depData = null;
 
-    const projRes = await fetch(`https://api.vercel.com/v10/projects${teamSuffix}`, {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: uniqueName })
-    });
-    const projData = await projRes.json().catch(() => ({}));
+    let gitConnected = false;
+    let projRes;
+    let projData = {};
+
+    // Try connecting the GitHub repository behind the scenes first
+    if (gitRepo && typeof gitRepo === 'string' && gitRepo.includes('/')) {
+      projRes = await fetch(`https://api.vercel.com/v10/projects${teamSuffix}`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: uniqueName,
+          gitRepository: { type: 'github', repo: gitRepo }
+        })
+      });
+      projData = await projRes.json().catch(() => ({}));
+      if (projRes.ok && projData.id) {
+        gitConnected = true;
+      }
+    }
+
+    // Fallback: create without gitRepository (e.g., third-party user repo not yet visible to host Vercel GitHub App)
+    if (!gitConnected) {
+      projRes = await fetch(`https://api.vercel.com/v10/projects${teamSuffix}`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: uniqueName })
+      });
+      projData = await projRes.json().catch(() => ({}));
+    }
 
     if (projRes.ok && projData.id) {
       projectId = projData.id;
@@ -202,7 +225,8 @@ module.exports = async function handler(req, res) {
       liveUrl,
       claimUrl,
       projectId,
-      projectName: uniqueName
+      projectName: uniqueName,
+      gitConnected
     });
   } catch (err) {
     return res.status(500).json({
