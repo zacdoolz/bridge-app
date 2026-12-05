@@ -16,24 +16,24 @@ async function resolveTeamId(token) {
   }
   const headers = { Authorization: `Bearer ${token}` };
 
-  // 1. Check user's defaultTeamId (works on free Hobby teams)
-  try {
-    const uRes = await fetch('https://api.vercel.com/v2/user', { headers });
-    if (uRes.ok) {
-      const uData = await uRes.json();
-      if (uData && uData.user && uData.user.defaultTeamId) {
-        return uData.user.defaultTeamId;
-      }
-    }
-  } catch (_) {}
-
-  // 2. Fallback to first accessible team from /v2/teams
+  // 1. Check teams this token is explicitly scoped to (works on free Hobby teams & Pro teams)
   try {
     const tRes = await fetch('https://api.vercel.com/v2/teams', { headers });
     if (tRes.ok) {
       const tData = await tRes.json();
       if (tData && Array.isArray(tData.teams) && tData.teams.length > 0 && tData.teams[0].id) {
         return tData.teams[0].id;
+      }
+    }
+  } catch (_) {}
+
+  // 2. Fallback to user's defaultTeamId
+  try {
+    const uRes = await fetch('https://api.vercel.com/v2/user', { headers });
+    if (uRes.ok) {
+      const uData = await uRes.json();
+      if (uData && uData.user && uData.user.defaultTeamId) {
+        return uData.user.defaultTeamId;
       }
     }
   } catch (_) {}
