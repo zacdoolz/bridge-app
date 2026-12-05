@@ -1,0 +1,152 @@
+const crypto = require('crypto');
+
+function sanitizeProjectName(raw) {
+  const base = String(raw || 'bridge-site')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 42) || 'bridge-site';
+  const suffix = crypto.randomBytes(3).toString('hex');
+  return `${base}-${suffix}`;
+}
+
+module.exports = async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const token = process.env.VERCEL_TOKEN;
+  const teamId = process.env.VERCEL_TEAM_ID;
+  if (!token || !teamId) {
+    return res.status(501).json({
+      error: 'Direct Vercel Claim Launch is not configured on this Bridge server yet.'
+    });
+  }
+
+  const { projectName, files, envVars, returnUrl } = req.body || {};
+  if (!Array.isArray(files) || files.length === 0) {
+    return res.status(400).json({ error: 'No files provided for deployment.' });
+  }
+
+  const headers = {
+    Authorization: `Bearer ${token}`
+  };
+  const teamQuery = `teamId=${encodeURIComponent(teamId)}`;
+  const uniqueName = sanitizeProjectName(projectName);
+
+  try {
+    // 1. Upload each file to Vercel via POST /v2/files
+    const fileRefs = [];
+    for (const item of files) {
+      if (!item || !item.path || typeof item.contentBase64 !== 'string') continue;
+      const buf = Buffer.from(item.contentBase64, 'base64');
+      const sha = crypto.createHash('sha1').update(buf).digest('hex');
+
+      const upRes = await fetch(`https://api.vercel.com/v2/files?${teamQuery}`, {
+        method: 'POST',
+        headers: {
+          ...headers,
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': String(buf.length),
+          'x-vercel-digest': sha
+        },
+        body: buf
+      });
+
+      if (!upRes.ok && upRes.status !== 409) {
+        const errText = await upRes.text();
+        throw new Error(`File upload failed for ${item.path}: ${errText.slice(0, 160)}`);
+      }
+
+      fileRefs.push({
+        file: item.path.replace(/^\/+/, ''),
+        sha,
+        size: buf.length
+      });
+    }
+
+    // 2. Create project on host team
+    const projRes = await fetch(`https://api.vercel.com/v10/projects?${teamQuery}`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: uniqueName })
+    });
+    const projData = await projRes.json();
+    if (!projRes.ok || !projData.id) {
+      throw new Error(projData?.error?.message || 'Could not create Vercel project.');
+    }
+
+    // 3. Attach user-supplied environment variables directly to Vercel (never stored by Bridge)
+    if (Array.isArray(envVars) && envVars.length > 0) {
+      const cleanEnvs = envVars
+        .filter((e) => e && e.key && e.value)
+        .map((e) => ({
+          key: String(e.key).trim(),
+          value: String(e.value),
+          type: 'encrypted',
+          target: ['production', 'preview']
+        }));
+
+      if (cleanEnvs.length > 0) {
+        const envRes = await fetch(
+          `https://api.vercel.com/v10/projects/${encodeURIComponent(projData.id)}/env?${teamQuery}`,
+          {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify(cleanEnvs)
+          }
+        );
+        if (!envRes.ok) {
+          const envErr = await envRes.text();
+          throw new Error(`Could not save environment variables: ${envErr.slice(0, 160)}`);
+        }
+      }
+    }
+
+    // 4. Trigger production deployment
+    const depRes = await fetch(`https://api.vercel.com/v13/deployments?${teamQuery}`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: uniqueName,
+        project: projData.id,
+        target: 'production',
+        files: fileRefs
+      })
+    });
+    const depData = await depRes.json();
+    if (!depRes.ok || !depData.url) {
+      throw new Error(depData?.error?.message || 'Vercel deployment failed.');
+    }
+
+    // 5. Generate 24-hour Claim Deployments transfer code
+    const transferRes = await fetch(
+      `https://api.vercel.com/v9/projects/${encodeURIComponent(projData.id)}/transfer-request?${teamQuery}`,
+      {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      }
+    );
+    const transferData = await transferRes.json();
+    if (!transferRes.ok || !transferData.code) {
+      throw new Error(transferData?.error?.message || 'Deployment succeeded, but could not generate a Claim URL.');
+    }
+
+    const liveUrl = `https://${depData.url}`;
+    const safeReturn = returnUrl || (process.env.APP_URL || `https://${req.headers.host}`);
+    const claimUrl = `https://vercel.com/claim-deployment?code=${encodeURIComponent(transferData.code)}&returnUrl=${encodeURIComponent(safeReturn)}`;
+
+    return res.status(200).json({
+      ok: true,
+      liveUrl,
+      claimUrl,
+      projectId: projData.id,
+      projectName: uniqueName
+    });
+  } catch (err) {
+    return res.status(500).json({
+      error: err.message || 'Direct Vercel deployment failed.'
+    });
+  }
+}
