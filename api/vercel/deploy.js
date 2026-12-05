@@ -16,22 +16,23 @@ module.exports = async function handler(req, res) {
   }
 
   const token = process.env.VERCEL_TOKEN;
-  const teamId = process.env.VERCEL_TEAM_ID;
-  if (!token || !teamId) {
+  const teamId = process.env.VERCEL_TEAM_ID || '';
+  if (!token) {
     return res.status(501).json({
       error: 'Direct Vercel Claim Launch is not configured on this Bridge server yet.'
     });
   }
 
+  const headers = {
+    Authorization: `Bearer ${token}`
+  };
+  const teamSuffix = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
   const { projectName, files, envVars, returnUrl } = req.body || {};
+
   if (!Array.isArray(files) || files.length === 0) {
     return res.status(400).json({ error: 'No files provided for deployment.' });
   }
 
-  const headers = {
-    Authorization: `Bearer ${token}`
-  };
-  const teamQuery = `teamId=${encodeURIComponent(teamId)}`;
   const uniqueName = sanitizeProjectName(projectName);
 
   try {
@@ -42,7 +43,7 @@ module.exports = async function handler(req, res) {
       const buf = Buffer.from(item.contentBase64, 'base64');
       const sha = crypto.createHash('sha1').update(buf).digest('hex');
 
-      const upRes = await fetch(`https://api.vercel.com/v2/files?${teamQuery}`, {
+      const upRes = await fetch(`https://api.vercel.com/v2/files${teamSuffix}`, {
         method: 'POST',
         headers: {
           ...headers,
@@ -65,8 +66,8 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 2. Create project on host team
-    const projRes = await fetch(`https://api.vercel.com/v10/projects?${teamQuery}`, {
+    // 2. Create project (works on free Hobby account or Team)
+    const projRes = await fetch(`https://api.vercel.com/v10/projects${teamSuffix}`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: uniqueName })
@@ -89,7 +90,7 @@ module.exports = async function handler(req, res) {
 
       if (cleanEnvs.length > 0) {
         const envRes = await fetch(
-          `https://api.vercel.com/v10/projects/${encodeURIComponent(projData.id)}/env?${teamQuery}`,
+          `https://api.vercel.com/v10/projects/${encodeURIComponent(projData.id)}/env${teamSuffix}`,
           {
             method: 'POST',
             headers: { ...headers, 'Content-Type': 'application/json' },
@@ -104,7 +105,7 @@ module.exports = async function handler(req, res) {
     }
 
     // 4. Trigger production deployment
-    const depRes = await fetch(`https://api.vercel.com/v13/deployments?${teamQuery}`, {
+    const depRes = await fetch(`https://api.vercel.com/v13/deployments${teamSuffix}`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -121,7 +122,7 @@ module.exports = async function handler(req, res) {
 
     // 5. Generate 24-hour Claim Deployments transfer code
     const transferRes = await fetch(
-      `https://api.vercel.com/v9/projects/${encodeURIComponent(projData.id)}/transfer-request?${teamQuery}`,
+      `https://api.vercel.com/v9/projects/${encodeURIComponent(projData.id)}/transfer-request${teamSuffix}`,
       {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
@@ -149,4 +150,4 @@ module.exports = async function handler(req, res) {
       error: err.message || 'Direct Vercel deployment failed.'
     });
   }
-}
+};
