@@ -153,6 +153,17 @@ module.exports = async function handler(req, res) {
       projectId = fallbackDepData.projectId || uniqueName;
     }
 
+    // 2b. Best-effort disable Vercel SSO Deployment Protection so the live URL is publicly viewable
+    if (projectId) {
+      try {
+        await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${teamSuffix}`, {
+          method: 'PATCH',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ssoProtection: null })
+        });
+      } catch (_) {}
+    }
+
     // 3. Attach user-supplied environment variables directly to Vercel (never stored by Bridge)
     const cleanEnvs = Array.isArray(envVars)
       ? envVars
