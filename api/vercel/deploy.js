@@ -51,8 +51,9 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const { projectName, files, envVars, returnUrl, gitRepo } = req.body || {};
-  if (!Array.isArray(files) || files.length === 0) {
+  const { projectName, files, fileRefs: preUploadedRefs, envVars, returnUrl, gitRepo, isBuildApp } = req.body || {};
+  const hasPreUploaded = Array.isArray(preUploadedRefs) && preUploadedRefs.length > 0;
+  if (!hasPreUploaded && (!Array.isArray(files) || files.length === 0)) {
     return res.status(400).json({ error: 'No files provided for deployment.' });
   }
 
@@ -62,9 +63,9 @@ module.exports = async function handler(req, res) {
   const uniqueName = sanitizeProjectName(projectName);
 
   try {
-    // 1. Upload each file to Vercel via POST /v2/files
-    const fileRefs = [];
-    for (const item of files) {
+    // 1. Use pre-uploaded fileRefs if provided, otherwise upload inline files
+    const fileRefs = hasPreUploaded ? preUploadedRefs.slice() : [];
+    for (const item of (hasPreUploaded ? [] : files)) {
       if (!item || !item.path || typeof item.contentBase64 !== 'string') continue;
       const buf = Buffer.from(item.contentBase64, 'base64');
       const sha = crypto.createHash('sha1').update(buf).digest('hex');
@@ -139,7 +140,7 @@ module.exports = async function handler(req, res) {
             name: uniqueName,
             target: 'production',
             files: fileRefs,
-            projectSettings: { framework: null }
+            ...(isBuildApp ? {} : { projectSettings: { framework: null } })
           })
         }
       );
@@ -203,7 +204,7 @@ module.exports = async function handler(req, res) {
             project: projectId,
             target: 'production',
             files: fileRefs,
-            projectSettings: { framework: null }
+            ...(isBuildApp ? {} : { projectSettings: { framework: null } })
           })
         }
       );
