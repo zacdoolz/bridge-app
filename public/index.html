@@ -2387,8 +2387,17 @@
         const mapped = await Promise.all(arr.map(async f => {
           const rel = f.webkitRelativePath || f.name;
           const trimmed = hasRootSeg ? rel.split('/').slice(1).join('/') : rel;
-          const content = await readTextSnippet(f);
-          return { path: trimmed || f.name, size: f.size || 0, content, fileObj: f };
+          const cleanP = trimmed || f.name;
+          if (/(^|\/)node_modules(\/|$)|(^|\/)\.git(\/|$)/i.test(cleanP)) {
+            return { path: cleanP, size: f.size || 0, content: '', fileObj: null };
+          }
+          let memBlob = f;
+          try {
+            const ab = await f.arrayBuffer();
+            memBlob = new Blob([ab], { type: f.type || '' });
+          } catch (_) {}
+          const content = await readTextSnippet(memBlob);
+          return { path: cleanP, size: f.size || 0, content, fileObj: memBlob };
         }));
 
         openProject(rootName, mapped, false);
@@ -2398,9 +2407,19 @@
       function readEntry(entry, prefix) {
         return new Promise(resolve => {
           if (entry.isFile) {
+            const fullPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+            if (/(^|\/)node_modules(\/|$)|(^|\/)\.git(\/|$)/i.test(fullPath)) {
+              resolve([{ path: fullPath, size: 0, content: '', fileObj: null }]);
+              return;
+            }
             entry.file(async file => {
-              const content = await readTextSnippet(file);
-              resolve([{ path: prefix ? `${prefix}/${file.name}` : file.name, size: file.size || 0, content, fileObj: file }]);
+              let memBlob = file;
+              try {
+                const ab = await file.arrayBuffer();
+                memBlob = new Blob([ab], { type: file.type || '' });
+              } catch (_) {}
+              const content = await readTextSnippet(memBlob);
+              resolve([{ path: fullPath, size: file.size || 0, content, fileObj: memBlob }]);
             }, () => resolve([]));
           } else if (entry.isDirectory) {
             const reader = entry.createReader();
@@ -4035,7 +4054,27 @@
             createdGitRepo = `${owner}/${repo}`;
           }
 
-          // Step 2: Deploy live to Vercel with any pasted secret keys + generate Save-to-Vercel link
+          // Step 2: Upload files to Vercel one-by-one (avoids 4.5 MB serverless payload limit on larger apps)
+          const uploadedRefs = [];
+          for (let i = 0; i < payloadFiles.length; i++) {
+            const item = payloadFiles[i];
+            directVercelClaimBtnLabel.textContent = `Uploading to Vercel (${i + 1}/${payloadFiles.length})…`;
+            const upRes = await fetch('/api/vercel/upload', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                path: item.path,
+                contentBase64: item.contentBase64
+              })
+            });
+            const upData = await upRes.json().catch(() => ({}));
+            if (!upRes.ok || !upData.ok) {
+              throw new Error(upData.error || `Failed uploading ${item.path} to Vercel.`);
+            }
+            uploadedRefs.push({ file: upData.file, sha: upData.sha, size: upData.size });
+          }
+
+          // Step 3: Create Vercel project, attach secrets, and deploy
           directVercelClaimBtnLabel.textContent = 'Launching live on Vercel…';
           const envVars = [];
           directClaimEnvInputs.querySelectorAll('[data-claim-env]').forEach((inp) => {
@@ -4048,10 +4087,11 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               projectName: baseRepoName,
-              files: payloadFiles,
+              fileRefs: uploadedRefs,
               envVars,
               returnUrl: window.location.origin,
-              gitRepo: createdGitRepo || undefined
+              gitRepo: createdGitRepo || undefined,
+              isBuildApp: Boolean(p.hasPackageJson)
             })
           });
           const data = await res.json();
